@@ -3,10 +3,10 @@ package com.guojiang.guopicturebackend.common;
 import lombok.Data;
 
 /**
- * 分页请求类
+ * 通用分页请求类
  */
 @Data
-public class PageResquest {
+public class PageRequest {
 
     /**
      * 当前页号（默认第一页）
