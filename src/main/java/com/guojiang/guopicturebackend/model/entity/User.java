@@ -4,19 +4,21 @@ import com.baomidou.mybatisplus.annotation.*;
 
 import java.io.Serializable;
 import java.util.Date;
+
 import lombok.Data;
 
 /**
  * 用户表
+ *
  * @TableName user
  */
-@TableName(value ="user")
+@TableName(value = "user")
 @Data
 public class User implements Serializable {
 
     @TableField(exist = false)
     private static final long serialVersionUID = -8070733580279907290L;
-    
+
     /**
      * id
      */

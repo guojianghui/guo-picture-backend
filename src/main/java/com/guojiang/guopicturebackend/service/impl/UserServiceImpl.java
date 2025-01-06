@@ -3,16 +3,22 @@ package com.guojiang.guopicturebackend.service.impl;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.guojiang.guopicturebackend.constant.UserConstant;
 import com.guojiang.guopicturebackend.exception.BusinessException;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
+import com.guojiang.guopicturebackend.exception.ThrowUtils;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.enums.UserRoleEnum;
+import com.guojiang.guopicturebackend.model.vo.LoginMaskedUserVO;
 import com.guojiang.guopicturebackend.service.UserService;
 import com.guojiang.guopicturebackend.mapper.UserMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
 
 /**
  * @author 过江辉
@@ -20,6 +26,7 @@ import javax.annotation.Resource;
  * @createDate 2025-01-05 22:47:11
  */
 @Service
+@Slf4j
 public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         implements UserService {
 
@@ -28,6 +35,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
     /**
      * 用户注册
+     *
      * @param userAccount
      * @param userPassword
      * @param checkPassword
@@ -72,14 +80,98 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
     /**
      * 获得加密密码
+     *
      * @param userPassword
-     * @return
+     * @return 加密后的密码
      */
     @Override
     public String getEncryptPassword(String userPassword) {
         // 加盐，混淆密码
         final String SALT = "guoTuTuUltraMan";
         return DigestUtils.md5DigestAsHex((SALT + userPassword).getBytes());
+    }
+
+    /**
+     * 用户登录
+     *
+     * @param userAccount
+     * @param userPassword
+     * @param request
+     * @return 脱敏后的用户信息
+     */
+    @Override
+    public LoginMaskedUserVO userLogin(String userAccount, String userPassword, HttpServletRequest request) {
+        // 1. 校验参数
+        if (StrUtil.hasBlank(userAccount, userPassword)) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "参数为空");
+        }
+        if (userAccount.length() < 4) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户账号过短");
+        }
+        if (userPassword.length() < 8) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户密码过短");
+        }
+        // 2. 对用户传递的密码进行加密
+        String encryptPassword = getEncryptPassword(userPassword);
+        // 3. 查询数据库中用户是否存在
+        QueryWrapper<User> queryWrapper = new QueryWrapper<>();
+        // 先查询用户是否存在
+        queryWrapper.eq("userAccount", userAccount);
+        queryWrapper.eq("userPassword", encryptPassword);
+        User loginUser = userMapper.selectOne(queryWrapper);
+        if (loginUser == null) {
+            log.info("The user does not exist or wrong userPassword");
+            throw new BusinessException(ErrorCode.NULL_ERROR, "用户不存在或密码错误");
+        }
+        // 4. 保存用户登录态
+        request.getSession().setAttribute(UserConstant.USER_LOGIN_STATE, loginUser);
+        return this.getLoginMaskedUserVO(loginUser);
+    }
+
+    /**
+     * 获取脱敏用户信息
+     *
+     * @param user
+     * @return 脱敏后的用户信息
+     */
+    @Override
+    public LoginMaskedUserVO getLoginMaskedUserVO(User user) {
+        if (user == null) {
+            return null;
+        }
+        LoginMaskedUserVO loginMaskedUserVO = new LoginMaskedUserVO();
+        BeanUtils.copyProperties(user, loginMaskedUserVO);
+        return loginMaskedUserVO;
+    }
+
+    /**
+     * 获取当前登录用户（后端内部使用）
+     *
+     * @param request
+     * @return
+     */
+    @Override
+    public User getLoginUser(HttpServletRequest request) {
+        // 1. 判断是否登录
+        Object userObj = request.getSession().getAttribute(UserConstant.USER_LOGIN_STATE);
+        // 2. 如果getAttribute后userObj为空表示未登录
+        User currentUser = (User) userObj;
+        ThrowUtils.throwIf(currentUser == null || currentUser.getId() == null, ErrorCode.NOT_LOGIN);
+        // 从数据库查询，保证数据一致性（追求性能这段可以注释）
+        currentUser = this.getById(currentUser.getId());
+        ThrowUtils.throwIf(currentUser == null, ErrorCode.NOT_LOGIN);
+        return currentUser;
+    }
+
+    @Override
+    public boolean userLogout(HttpServletRequest request) {
+        // 判断是否登录
+        Object userObj = request.getSession().getAttribute(UserConstant.USER_LOGIN_STATE);
+        // 未登录无法登出
+        ThrowUtils.throwIf(userObj == null, ErrorCode.OPERATION_ERROR, "未登录无法登出");
+        // 移除登录态
+        request.getSession().removeAttribute(UserConstant.USER_LOGIN_STATE);
+        return true;
     }
 }
 
