@@ -5,8 +5,8 @@ import com.guojiang.guopicturebackend.common.BaseResponse;
 import com.guojiang.guopicturebackend.common.ResultUtils;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
-import com.guojiang.guopicturebackend.model.dto.UserLoginRequest;
-import com.guojiang.guopicturebackend.model.dto.UserRegisterRequest;
+import com.guojiang.guopicturebackend.model.dto.user.UserLoginRequest;
+import com.guojiang.guopicturebackend.model.dto.user.UserRegisterRequest;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.vo.LoginMaskedUserVO;
 import com.guojiang.guopicturebackend.service.UserService;
@@ -27,6 +27,7 @@ public class UserController {
      * @param userRegisterRequest
      * @return
      */
+    
     @PostMapping("/register")
     public BaseResponse<Long> userRegister(@RequestBody UserRegisterRequest userRegisterRequest) {
         ThrowUtils.throwIf(userRegisterRequest == null, ErrorCode.PARAMS_ERROR, "userRegisterRequest为空");
@@ -53,10 +54,10 @@ public class UserController {
     }
 
     /**
-     * 获取当前登录用户
+     * 获取脱敏当前登录用户信息
      *
      * @param request
-     * @return 脱敏后的用户信息
+     * @return 脱敏后的当前登录用户信息
      */
     @GetMapping("/get/login")
     public BaseResponse<LoginMaskedUserVO> getLoginMaskedUser(HttpServletRequest request) {

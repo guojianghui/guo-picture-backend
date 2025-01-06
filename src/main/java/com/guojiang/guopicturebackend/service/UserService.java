@@ -3,8 +3,10 @@ package com.guojiang.guopicturebackend.service;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.guojiang.guopicturebackend.model.vo.LoginMaskedUserVO;
+import com.guojiang.guopicturebackend.model.vo.MaskedUserVO;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 
 /**
  * @author 过江辉
@@ -43,12 +45,28 @@ public interface UserService extends IService<User> {
     LoginMaskedUserVO userLogin(String userAccount, String userPassword, HttpServletRequest request);
 
     /**
+     * 获取脱敏当前登录用户信息
+     *
+     * @param user
+     * @return 脱敏后的当前登录用户信息
+     */
+    LoginMaskedUserVO getLoginMaskedUserVO(User user);
+
+    /**
      * 获取脱敏用户信息
      *
      * @param user
      * @return 脱敏后的用户信息
      */
-    LoginMaskedUserVO getLoginMaskedUserVO(User user);
+    MaskedUserVO getMaskedUserVO(User user);
+
+    /**
+     * 获取脱敏用户信息列表
+     *
+     * @param userList
+     * @return 脱敏后的用户信息列表
+     */
+    List<MaskedUserVO> getMaskedUserVOList(List<User> userList);
 
     /**
      * 获取当前登录用户（后端内部使用）

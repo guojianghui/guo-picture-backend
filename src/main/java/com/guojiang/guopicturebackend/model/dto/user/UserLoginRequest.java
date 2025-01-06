@@ -1,4 +1,4 @@
-package com.guojiang.guopicturebackend.model.dto;
+package com.guojiang.guopicturebackend.model.dto.user;
 
 
 import com.baomidou.mybatisplus.annotation.TableField;

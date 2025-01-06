@@ -14,6 +14,4 @@ public class DeleteRequest implements Serializable {
      * 要删除的内容Id
      */
     private Long id;
-    
-    
 }

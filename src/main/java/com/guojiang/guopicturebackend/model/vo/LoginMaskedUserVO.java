@@ -9,13 +9,14 @@ import java.io.Serializable;
 import java.util.Date;
 
 /**
- * 已登录用户视图（脱敏）
+ * 已登录（当前登录）用户视图（脱敏）
  */
 @Data
 public class LoginMaskedUserVO implements Serializable {
-    @TableField(exist = false)
-    private static final long serialVersionUID = -1730084401134911806L;
 
+    @TableField(exist = false)
+    private static final long serialVersionUID = 4457371366589982243L;
+    
     /**
      * id
      */

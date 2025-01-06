@@ -12,7 +12,7 @@ public enum ErrorCode {
     PARAMS_ERROR(40000, "参数错误"),
     NULL_ERROR(40001, "请求数据为空"),
     NOT_LOGIN(40100, "未登录"),
-    NO_AUTH(40101, "无权限"),
+    NO_AUTH_ERROR(40101, "无权限"),
     FORBIDDEN_ERROR(40300, "禁止访问"),
     FORBID_OPERATION(40301, "禁止操作"),
     NOT_FOUND_ERROR(40400, "请求数据不存在"),

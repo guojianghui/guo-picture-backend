@@ -1,5 +1,6 @@
 package com.guojiang.guopicturebackend.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -10,6 +11,7 @@ import com.guojiang.guopicturebackend.exception.ThrowUtils;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.enums.UserRoleEnum;
 import com.guojiang.guopicturebackend.model.vo.LoginMaskedUserVO;
+import com.guojiang.guopicturebackend.model.vo.MaskedUserVO;
 import com.guojiang.guopicturebackend.service.UserService;
 import com.guojiang.guopicturebackend.mapper.UserMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,10 @@ import org.springframework.util.DigestUtils;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @author 过江辉
@@ -129,10 +135,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     }
 
     /**
-     * 获取脱敏用户信息
+     * 获取脱敏当前登录用户信息
      *
      * @param user
-     * @return 脱敏后的用户信息
+     * @return 脱敏后的当前登录用户信息
      */
     @Override
     public LoginMaskedUserVO getLoginMaskedUserVO(User user) {
@@ -142,6 +148,38 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         LoginMaskedUserVO loginMaskedUserVO = new LoginMaskedUserVO();
         BeanUtils.copyProperties(user, loginMaskedUserVO);
         return loginMaskedUserVO;
+    }
+
+    /**
+     * 获取脱敏用户信息
+     *
+     * @param user
+     * @return 脱敏后的用户信息
+     */
+    @Override
+    public MaskedUserVO getMaskedUserVO(User user) {
+        if (user == null) {
+            return null;
+        }
+        MaskedUserVO maskedUserVO = new MaskedUserVO();
+        BeanUtils.copyProperties(user, maskedUserVO);
+        return maskedUserVO;
+    }
+
+    /**
+     * 获取脱敏用户信息列表
+     *
+     * @param userList
+     * @return 脱敏后的用户信息列表
+     */
+    @Override
+    public List<MaskedUserVO> getMaskedUserVOList(List<User> userList) {
+        if(CollUtil.isEmpty(userList)) {
+            return new ArrayList<>();
+        }
+        return userList.stream()
+                .map(this::getMaskedUserVO)
+                .collect(Collectors.toList());
     }
 
     /**
