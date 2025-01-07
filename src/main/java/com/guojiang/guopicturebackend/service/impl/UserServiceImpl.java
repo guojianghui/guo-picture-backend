@@ -1,6 +1,7 @@
 package com.guojiang.guopicturebackend.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -8,6 +9,7 @@ import com.guojiang.guopicturebackend.constant.UserConstant;
 import com.guojiang.guopicturebackend.exception.BusinessException;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
+import com.guojiang.guopicturebackend.model.dto.user.UserQueryRequest;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.enums.UserRoleEnum;
 import com.guojiang.guopicturebackend.model.vo.LoginMaskedUserVO;
@@ -135,7 +137,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     }
 
     /**
-     * 获取脱敏当前登录用户信息
+     * 获取当前登录用户脱敏信息
      *
      * @param user
      * @return 脱敏后的当前登录用户信息
@@ -174,7 +176,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     @Override
     public List<MaskedUserVO> getMaskedUserVOList(List<User> userList) {
-        if(CollUtil.isEmpty(userList)) {
+        if (CollUtil.isEmpty(userList)) {
             return new ArrayList<>();
         }
         return userList.stream()
@@ -210,6 +212,38 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         // 移除登录态
         request.getSession().removeAttribute(UserConstant.USER_LOGIN_STATE);
         return true;
+    }
+
+
+    /**
+     * 获取查询条件
+     *
+     * @param userQueryRequest
+     * @return
+     */
+    @Override
+    public QueryWrapper<User> getQueryWrapper(UserQueryRequest userQueryRequest) {
+        ThrowUtils.throwIf(userQueryRequest == null, ErrorCode.PARAMS_ERROR, "请求参数为空");
+        // 取出查询的属性
+        Long id = userQueryRequest.getId();
+        String userName = userQueryRequest.getUserName();
+        String userAccount = userQueryRequest.getUserAccount();
+        String userProfile = userQueryRequest.getUserProfile();
+        String userRole = userQueryRequest.getUserRole();
+        String sortFiled = userQueryRequest.getSortFiled();
+        String sortOrder = userQueryRequest.getSortOrder();
+        // 创建查询条件
+        QueryWrapper<User> queryWrapper = new QueryWrapper<>();
+        // 根据 Id、权限 精确查询
+        queryWrapper.eq(ObjUtil.isNotNull(id), "id", id);
+        queryWrapper.eq(StrUtil.isNotBlank(userRole), "userRole", userRole);
+        // 根据 用户昵称、账号、个性签名 模糊匹配
+        queryWrapper.like(StrUtil.isNotBlank(userName), "userName", userName);
+        queryWrapper.like(StrUtil.isNotBlank(userAccount), "userAccount", userAccount);
+        queryWrapper.like(StrUtil.isNotBlank(userProfile), "userProfile", userProfile);
+        // 设定排序字段和排序顺序
+        queryWrapper.orderBy(StrUtil.isNotEmpty(sortFiled), sortOrder.equals("ascend"), sortFiled);
+        return queryWrapper;
     }
 }
 

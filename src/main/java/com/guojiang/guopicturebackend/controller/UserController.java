@@ -1,19 +1,25 @@
 package com.guojiang.guopicturebackend.controller;
 
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.guojiang.guopicturebackend.annotation.AuthCheck;
 import com.guojiang.guopicturebackend.common.BaseResponse;
+import com.guojiang.guopicturebackend.common.DeleteRequest;
 import com.guojiang.guopicturebackend.common.ResultUtils;
+import com.guojiang.guopicturebackend.constant.UserConstant;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
-import com.guojiang.guopicturebackend.model.dto.user.UserLoginRequest;
-import com.guojiang.guopicturebackend.model.dto.user.UserRegisterRequest;
+import com.guojiang.guopicturebackend.model.dto.user.*;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.vo.LoginMaskedUserVO;
+import com.guojiang.guopicturebackend.model.vo.MaskedUserVO;
 import com.guojiang.guopicturebackend.service.UserService;
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 
 @RestController
 @RequestMapping("/user")
@@ -27,7 +33,6 @@ public class UserController {
      * @param userRegisterRequest
      * @return
      */
-    
     @PostMapping("/register")
     public BaseResponse<Long> userRegister(@RequestBody UserRegisterRequest userRegisterRequest) {
         ThrowUtils.throwIf(userRegisterRequest == null, ErrorCode.PARAMS_ERROR, "userRegisterRequest为空");
@@ -77,5 +82,110 @@ public class UserController {
         ThrowUtils.throwIf(request == null, ErrorCode.PARAMS_ERROR);
         boolean logoutResult = userService.userLogout(request);
         return ResultUtils.success(logoutResult);
+    }
+
+    /**
+     * 创建用户（管理员使用）
+     *
+     * @param userAddRequest
+     * @return
+     */
+    @PostMapping("/add")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Long> addUser(@RequestBody UserAddRequest userAddRequest) {
+        ThrowUtils.throwIf(userAddRequest == null, ErrorCode.PARAMS_ERROR, "userAddRequest为空");
+        User user = new User();
+        BeanUtils.copyProperties(userAddRequest, user);
+        // 设置默认密码
+        final String DEFAULT_PASSWORD = "12345678";
+        String encryptPassword = userService.getEncryptPassword(DEFAULT_PASSWORD);
+        user.setUserPassword(encryptPassword);
+        boolean saveResult = userService.save(user);
+        ThrowUtils.throwIf(!saveResult, ErrorCode.OPERATION_ERROR, "创建用户失败");
+        return ResultUtils.success(user.getId());
+    }
+
+    /**
+     * 根据 id 获取用户（管理员使用）
+     *
+     * @param id
+     * @return
+     */
+    @GetMapping("/get")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<User> getUserById(long id) {
+        ThrowUtils.throwIf(id <= 0, ErrorCode.PARAMS_ERROR);
+        User user = userService.getById(id);
+        ThrowUtils.throwIf(user == null, ErrorCode.NOT_FOUND_ERROR);
+        return ResultUtils.success(user);
+    }
+
+    /**
+     * 根据 id 获取脱敏用户
+     *
+     * @param id
+     * @return
+     */
+    @GetMapping("/get/vo")
+    public BaseResponse<MaskedUserVO> getMaskedUserVOById(long id) {
+        // 复用 getUserById
+        BaseResponse<User> response = this.getUserById(id);
+        User user = response.getData();
+        return ResultUtils.success(userService.getMaskedUserVO(user));
+    }
+
+    /**
+     * 删除用户（管理员使用）
+     *
+     * @param deleteRequest
+     * @return
+     */
+    @PostMapping("/delete")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Boolean> deleteUser(@RequestBody DeleteRequest deleteRequest) {
+        ThrowUtils.throwIf(deleteRequest == null || deleteRequest.getId() <= 0, ErrorCode.PARAMS_ERROR, "deleteRequest为空");
+        boolean removeResult = userService.removeById(deleteRequest.getId());
+        return ResultUtils.success(removeResult);
+    }
+
+    /**
+     * 更新用户（管理员使用）
+     *
+     * @param userUpdateRequest
+     * @return
+     */
+    @PostMapping("/update")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Boolean> updateUser(@RequestBody UserUpdateRequest userUpdateRequest) {
+        ThrowUtils.throwIf(userUpdateRequest == null, ErrorCode.PARAMS_ERROR, "userUpdateRequest为空");
+        User user = new User();
+        BeanUtils.copyProperties(userUpdateRequest, user);
+        boolean updateResult = userService.updateById(user);
+        ThrowUtils.throwIf(!updateResult, ErrorCode.OPERATION_ERROR, "更新用户失败");
+        return ResultUtils.success(true);
+    }
+
+    /**
+     * 脱敏用户分页展示（管理员使用）
+     *
+     * @param userQueryRequest
+     * @return
+     */
+    @PostMapping("/list/page/vo")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Page<MaskedUserVO>> listMaskedUserVOByPage(@RequestBody UserQueryRequest userQueryRequest) {
+        ThrowUtils.throwIf(userQueryRequest == null, ErrorCode.PARAMS_ERROR, "userQueryRequest为空");
+        long current = userQueryRequest.getCurrent();
+        long pageSize = userQueryRequest.getPageSize();
+        Page<User> userPage = userService.page(new Page<>(current, pageSize)
+                , userService.getQueryWrapper(userQueryRequest));
+        // 新建脱敏用户分页，大小（getTotal）与 userPage 一样 
+        // current表示从第几页开始，pageSize表示一页有多少条数据，getTotal表示总共多少条数据
+        Page<MaskedUserVO> maskedUserVOPage = new Page<>(current, pageSize, userPage.getTotal());
+        // 获取脱敏用户列表
+        List<MaskedUserVO> maskedUserVOList = userService.getMaskedUserVOList(userPage.getRecords());
+        // 将脱敏用户列表放入脱敏用户分页
+        maskedUserVOPage.setRecords(maskedUserVOList);
+        return ResultUtils.success(maskedUserVOPage);
     }
 }

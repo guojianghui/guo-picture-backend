@@ -1,5 +1,7 @@
 package com.guojiang.guopicturebackend.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.guojiang.guopicturebackend.model.dto.user.UserQueryRequest;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.guojiang.guopicturebackend.model.vo.LoginMaskedUserVO;
@@ -45,7 +47,7 @@ public interface UserService extends IService<User> {
     LoginMaskedUserVO userLogin(String userAccount, String userPassword, HttpServletRequest request);
 
     /**
-     * 获取脱敏当前登录用户信息
+     * 获取当前登录用户脱敏信息
      *
      * @param user
      * @return 脱敏后的当前登录用户信息
@@ -81,4 +83,11 @@ public interface UserService extends IService<User> {
      * @param request
      */
     boolean userLogout(HttpServletRequest request);
+
+    /**
+     * 获取查询条件
+     * @param userQueryRequest
+     * @return
+     */
+    QueryWrapper<User> getQueryWrapper(UserQueryRequest userQueryRequest);
 }
