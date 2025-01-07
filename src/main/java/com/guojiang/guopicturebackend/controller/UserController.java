@@ -166,7 +166,7 @@ public class UserController {
     }
 
     /**
-     * 脱敏用户分页展示（管理员使用）
+     * 分页展示脱敏用户列表（管理员使用）
      *
      * @param userQueryRequest
      * @return
