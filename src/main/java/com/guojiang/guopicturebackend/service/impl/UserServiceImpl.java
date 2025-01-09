@@ -12,8 +12,8 @@ import com.guojiang.guopicturebackend.exception.ThrowUtils;
 import com.guojiang.guopicturebackend.model.dto.user.UserQueryRequest;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.enums.UserRoleEnum;
-import com.guojiang.guopicturebackend.model.vo.LoginMaskedUserVO;
-import com.guojiang.guopicturebackend.model.vo.MaskedUserVO;
+import com.guojiang.guopicturebackend.model.vo.user.LoginMaskedUserVO;
+import com.guojiang.guopicturebackend.model.vo.user.MaskedUserVO;
 import com.guojiang.guopicturebackend.service.UserService;
 import com.guojiang.guopicturebackend.mapper.UserMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +24,6 @@ import org.springframework.util.DigestUtils;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -216,14 +215,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
 
     /**
-     * 获取查询条件
+     * 获取用户查询对象
      *
      * @param userQueryRequest
      * @return
      */
     @Override
     public QueryWrapper<User> getQueryWrapper(UserQueryRequest userQueryRequest) {
-        ThrowUtils.throwIf(userQueryRequest == null, ErrorCode.PARAMS_ERROR, "请求参数为空");
+        ThrowUtils.throwIf(userQueryRequest == null, ErrorCode.PARAMS_ERROR, "userQueryRequest为空");
         // 取出查询的属性
         Long id = userQueryRequest.getId();
         String userName = userQueryRequest.getUserName();
@@ -244,6 +243,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         // 设定排序字段和排序顺序
         queryWrapper.orderBy(StrUtil.isNotEmpty(sortFiled), sortOrder.equals("ascend"), sortFiled);
         return queryWrapper;
+    }
+
+    /**
+     * 判断用户是否是管理员
+     *
+     * @param user
+     * @return
+     */
+    @Override
+    public boolean isAdmin(User user) {
+        return user != null && UserRoleEnum.ADMIN.getValue().equals(user.getUserRole());
     }
 }
 

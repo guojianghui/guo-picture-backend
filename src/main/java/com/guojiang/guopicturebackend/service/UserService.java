@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.guojiang.guopicturebackend.model.dto.user.UserQueryRequest;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.guojiang.guopicturebackend.model.vo.LoginMaskedUserVO;
-import com.guojiang.guopicturebackend.model.vo.MaskedUserVO;
+import com.guojiang.guopicturebackend.model.vo.user.LoginMaskedUserVO;
+import com.guojiang.guopicturebackend.model.vo.user.MaskedUserVO;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -80,14 +80,24 @@ public interface UserService extends IService<User> {
 
     /**
      * 用户登出
+     *
      * @param request
      */
     boolean userLogout(HttpServletRequest request);
 
     /**
-     * 获取查询条件
+     * 获取用户查询对象
+     *
      * @param userQueryRequest
      * @return
      */
     QueryWrapper<User> getQueryWrapper(UserQueryRequest userQueryRequest);
+
+    /**
+     * 判断用户是否是管理员
+     *
+     * @param user
+     * @return
+     */
+    boolean isAdmin(User user);
 }

@@ -1,4 +1,4 @@
-package com.guojiang.guopicturebackend.model.vo;
+package com.guojiang.guopicturebackend.model.vo.user;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -9,14 +9,14 @@ import java.io.Serializable;
 import java.util.Date;
 
 /**
- * 用户视图（脱敏）
+ * 已登录（当前登录）用户视图（脱敏）
  */
 @Data
-public class MaskedUserVO implements Serializable {
+public class LoginMaskedUserVO implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = 3090030942129806470L;
-
+    private static final long serialVersionUID = 4457371366589982243L;
+    
     /**
      * id
      */
@@ -49,7 +49,17 @@ public class MaskedUserVO implements Serializable {
     private String userRole;
 
     /**
+     * 编辑时间
+     */
+    private Date editTime;
+
+    /**
      * 创建时间
      */
     private Date createTime;
+
+    /**
+     * 更新时间
+     */
+    private Date updateTime;
 }
