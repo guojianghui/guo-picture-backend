@@ -100,10 +100,11 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
      */
     @Override
     public QueryWrapper<Picture> getQueryWrapper(PictureQueryRequest pictureQueryRequest) {
-        ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR, "pictureQueryRequest为空");
-        // 构造查询对象
         QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
-        // 取出查询属性
+        if (pictureQueryRequest == null) {
+            return queryWrapper;
+        }
+        // 从对象中取值  
         Long id = pictureQueryRequest.getId();
         String name = pictureQueryRequest.getName();
         String introduction = pictureQueryRequest.getIntroduction();
@@ -116,42 +117,45 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         String picFormat = pictureQueryRequest.getPicFormat();
         String searchText = pictureQueryRequest.getSearchText();
         Long userId = pictureQueryRequest.getUserId();
-        String sortFiled = pictureQueryRequest.getSortFiled();
+        String sortField = pictureQueryRequest.getSortField();
         String sortOrder = pictureQueryRequest.getSortOrder();
-        // 从多字段中搜索
+        // 从多字段（图片名、图片简介、图片分类、图片标签）中模糊匹配
         if (StrUtil.isNotBlank(searchText)) {
-            // 拼接查询条件
-            // and (name like "%xxx%" or introduction like "%xxx%")
-            queryWrapper.and(
-                    qw -> qw.like("name", searchText)
-                            .or()
-                            .like("introduction", searchText));
+            // 需要拼接查询条件  
+            queryWrapper.and(qw -> qw.like("name", searchText)
+                    .or()
+                    .like("introduction", searchText)
+                    .or()
+                    .like("category",searchText)
+                    .or()
+                    .like("tags",searchText)
+            );
         }
-        queryWrapper.eq("id", id);
-        queryWrapper.eq("userId", userId);
-        queryWrapper.like("name", name);
-        queryWrapper.like("introduction", introduction);
-        queryWrapper.like("picFormat", picFormat);
-        queryWrapper.eq(StrUtil.isNotBlank(category), "category", category);
+        queryWrapper.eq(ObjUtil.isNotEmpty(id), "id", id);
+        queryWrapper.eq(ObjUtil.isNotEmpty(userId), "userId", userId);
+        queryWrapper.like(StrUtil.isNotBlank(name), "name", name);
+        queryWrapper.like(StrUtil.isNotBlank(introduction), "introduction", introduction);
+        queryWrapper.like(StrUtil.isNotBlank(picFormat), "picFormat", picFormat);
+        queryWrapper.like(StrUtil.isNotBlank(category), "category", category);
         queryWrapper.eq(ObjUtil.isNotEmpty(picWidth), "picWidth", picWidth);
-        queryWrapper.eq(ObjUtil.isNotEmpty(picHeight), "picHeight", picHeight);
         queryWrapper.eq(ObjUtil.isNotEmpty(picHeight), "picHeight", picHeight);
         queryWrapper.eq(ObjUtil.isNotEmpty(picSize), "picSize", picSize);
         queryWrapper.eq(ObjUtil.isNotEmpty(picScale), "picScale", picScale);
-        // JSON数组查询
+        // JSON 数组查询  
         if (CollUtil.isNotEmpty(tags)) {
-            // and (tag like "%\"Java\"%" and tag like "%\"Python\"%")
             for (String tag : tags) {
                 queryWrapper.like("tags", "\"" + tag + "\"");
             }
         }
-        queryWrapper.orderBy(StrUtil.isNotEmpty(sortFiled), sortOrder.equals("ascend"), sortFiled);
+        // 排序  
+        queryWrapper.orderBy(StrUtil.isNotEmpty(sortField), sortOrder.equals("ascend"), sortField);
         return queryWrapper;
     }
 
 
+
     /**
-     * 获得脱敏图片信息
+     * 获得图片视图信息
      *
      * @param picture
      * @param request
@@ -171,35 +175,28 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     }
 
     /**
-     * 分页获取脱敏图片信息列表
-     *
-     * @param picturePage
-     * @param request
-     * @return 脱敏后的图片信息分页列表
+     * 分页获取图片封装  
+     */
+    /**
+     * 分页获取图片封装  
      */
     @Override
     public Page<PictureVO> getPictureVOPage(Page<Picture> picturePage, HttpServletRequest request) {
         List<Picture> pictureList = picturePage.getRecords();
         Page<PictureVO> pictureVOPage = new Page<>(picturePage.getCurrent(), picturePage.getSize(), picturePage.getTotal());
         if (CollUtil.isEmpty(pictureList)) {
-            // 如果传入的数据为空，直接返回空分页
             return pictureVOPage;
         }
-        // 将 pictureList 通过 stream流 转为pictureVOList
-        List<PictureVO> pictureVOList = pictureList.stream()
-                .map(Picture::objToVo)
-                .collect(Collectors.toList());
-        // 关联查询用户信息
+        // 对象列表 => 封装对象列表  
+        List<PictureVO> pictureVOList = pictureList.stream().map(Picture::objToVo).collect(Collectors.toList());
+        // 1. 关联查询用户信息  
         Set<Long> userIdSet = pictureList.stream().map(Picture::getUserId).collect(Collectors.toSet());
-        // 1 => user1, 2 => user2, 3 => user3
-        Map<Long, List<User>> userIdUserListMap = userService
-                .listByIds(userIdSet)
-                .stream()
+        Map<Long, List<User>> userIdUserListMap = userService.listByIds(userIdSet).stream()
                 .collect(Collectors.groupingBy(User::getId));
-        // 遍历赋值
+        // 2. 填充信息  
         pictureVOList.forEach(pictureVO -> {
             Long userId = pictureVO.getUserId();
-            User user = new User();
+            User user = null;
             if (userIdUserListMap.containsKey(userId)) {
                 user = userIdUserListMap.get(userId).get(0);
             }
@@ -208,6 +205,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         pictureVOPage.setRecords(pictureVOList);
         return pictureVOPage;
     }
+
 
     /**
      * 图片合法性校验

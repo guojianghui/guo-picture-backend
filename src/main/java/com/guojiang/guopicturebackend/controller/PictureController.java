@@ -126,7 +126,7 @@ public class PictureController {
      */
     @GetMapping("/get")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
-    public BaseResponse<Picture> getPictureById(long id) {
+    public BaseResponse<Picture> getPictureById(Long id) {
         ThrowUtils.throwIf(id <= 0, ErrorCode.PARAMS_ERROR);
         // 查询数据库  
         Picture picture = pictureService.getById(id);
@@ -135,14 +135,14 @@ public class PictureController {
     }
 
     /**
-     * 根据 id 获取图片脱敏
+     * 根据 id 获取图片视图
      *
      * @param id
      * @param request
      * @return
      */
     @GetMapping("/get/vo")
-    public BaseResponse<PictureVO> getPictureVOById(long id, HttpServletRequest request) {
+    public BaseResponse<PictureVO> getPictureVOById(Long id, HttpServletRequest request) {
         BaseResponse<Picture> pictureBaseResponse = this.getPictureById(id);
         Picture picture = pictureBaseResponse.getData();
         return ResultUtils.success(pictureService.getPictureVO(picture, request));
@@ -150,9 +150,6 @@ public class PictureController {
 
     /**
      * 分页获取图片列表（仅管理员可用）
-     *
-     * @param pictureQueryRequest
-     * @return
      */
     @PostMapping("/list/page")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
@@ -166,23 +163,19 @@ public class PictureController {
     }
 
     /**
-     * 分页获取脱敏图片信息列表
-     *
-     * @param pictureQueryRequest
-     * @param request
-     * @return
+     * 分页获取图片视图
      */
     @PostMapping("/list/page/vo")
-    public BaseResponse<Page<PictureVO>> listPictureVOByPage(
-            @RequestBody PictureQueryRequest pictureQueryRequest
-            , HttpServletRequest request) {
+    public BaseResponse<Page<PictureVO>> listPictureVOByPage(@RequestBody PictureQueryRequest pictureQueryRequest,
+                                                             HttpServletRequest request) {
         long current = pictureQueryRequest.getCurrent();
         long size = pictureQueryRequest.getPageSize();
         // 限制爬虫  
-        ThrowUtils.throwIf(size > 50, ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
         // 查询数据库  
         Page<Picture> picturePage = pictureService.page(new Page<>(current, size),
                 pictureService.getQueryWrapper(pictureQueryRequest));
+        // 获取封装类  
         return ResultUtils.success(pictureService.getPictureVOPage(picturePage, request));
     }
 
@@ -222,14 +215,30 @@ public class PictureController {
     }
 
     /**
-     * 获取常见的图片标签】分类列表（主页展示）
+     * 获取常见的图片标签、分类列表（主页展示）
+     *
      * @return
      */
     @GetMapping("/tag_category")
     public BaseResponse<PictureTagCategoryVO> listPictureTagCategory() {
         PictureTagCategoryVO pictureTagCategoryVO = new PictureTagCategoryVO();
-        List<String> tagList = Arrays.asList("热门", "搞笑", "生活", "高清", "艺术", "校园", "背景", "简历", "创意");
-        List<String> categoryList = Arrays.asList("模板", "电商", "表情包", "素材", "海报");
+        List<String> tagList = Arrays.asList(
+                "搞笑", "生活", "高清", "艺术", "校园", "背景", "简历", "创意", "风景",
+                "美食", "动物", "人物", "科技", "时尚", "运动", "旅游", "卡通", "复古",
+                "简约", "梦幻", "励志", "商务", "节日", "自然", "抽象", "建筑", "花卉",
+                "星空", "儿童", "手绘", "夜景", "汽车", "游戏", "电影", "音乐", "家居",
+                "城市", "乡村", "宠物", "毕业", "庆典", "聚会", "会议", "健康", "养生",
+                "健身", "瑜伽", "舞蹈", "乐器", "书法", "绘画", "手工", "摄影", "街拍",
+                "古风", "日系", "欧美", "韩系", "中国风", "民族风", "科幻", "奇幻", "恐怖",
+                "悬疑", "正能量", "小清新", "治愈系", "暗黑系", "赛博朋克", "蒸汽朋克");
+        List<String> categoryList = Arrays.asList(
+                "PPT模板", "表情包", "海报制作", "摄影作品", "艺术绘画", "卡通动漫", "自然风光",
+                "人物肖像", "美食图片", "动物图片", "建筑景观", "科技产品", "时尚潮流", "运动场景",
+                "旅游风景", "家居生活", "教育学习", "医疗健康", "商业广告", "游戏画面", "影视截图",
+                "音乐相关", "节日庆典", "历史文化", "军事装备", "植物花卉", "星空宇宙", "夜景灯光",
+                "交通工具", "手工艺品", "抽象图案", "纹理背景", "图标标志", "电商带货", "地图图示",
+                "工业设计", "创意合成", "古风古韵", "日系清新", "欧美风格", "韩系甜美", "中国风特色",
+                "民族风情", "科幻奇幻", "恐怖悬疑", "励志正能量", "小清新治愈", "暗黑系风格", "赛博朋克风", "蒸汽朋克风");
         pictureTagCategoryVO.setTagList(tagList);
         pictureTagCategoryVO.setCategoryList(categoryList);
         return ResultUtils.success(pictureTagCategoryVO);

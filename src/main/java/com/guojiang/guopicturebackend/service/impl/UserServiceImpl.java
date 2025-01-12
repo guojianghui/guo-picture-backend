@@ -229,10 +229,19 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         String userAccount = userQueryRequest.getUserAccount();
         String userProfile = userQueryRequest.getUserProfile();
         String userRole = userQueryRequest.getUserRole();
-        String sortFiled = userQueryRequest.getSortFiled();
+        String sortField = userQueryRequest.getSortField();
         String sortOrder = userQueryRequest.getSortOrder();
+        String searchText = userQueryRequest.getSearchText();
         // 创建查询条件
         QueryWrapper<User> queryWrapper = new QueryWrapper<>();
+        // 从多字段中搜索  
+        if (StrUtil.isNotBlank(searchText)) {
+            // 需要拼接查询条件  
+            queryWrapper.and(qw -> qw.like("userName", searchText)
+                    .or()
+                    .like("userProfile", searchText)
+            );
+        }
         // 根据 Id、权限 精确查询
         queryWrapper.eq(ObjUtil.isNotNull(id), "id", id);
         queryWrapper.eq(StrUtil.isNotBlank(userRole), "userRole", userRole);
@@ -241,7 +250,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         queryWrapper.like(StrUtil.isNotBlank(userAccount), "userAccount", userAccount);
         queryWrapper.like(StrUtil.isNotBlank(userProfile), "userProfile", userProfile);
         // 设定排序字段和排序顺序
-        queryWrapper.orderBy(StrUtil.isNotEmpty(sortFiled), sortOrder.equals("ascend"), sortFiled);
+        queryWrapper.orderBy(StrUtil.isNotEmpty(sortField), sortOrder.equals("ascend"), sortField);
         return queryWrapper;
     }
 

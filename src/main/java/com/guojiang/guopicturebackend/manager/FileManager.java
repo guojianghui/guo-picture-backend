@@ -101,7 +101,7 @@ public class FileManager {
         // 1. 校验图片大小
         long pictureSize = multipartFile.getSize();
         final long ONE_M = 1024 * 1024;
-        ThrowUtils.throwIf(pictureSize > 2 * ONE_M, ErrorCode.PARAMS_ERROR, "图片大小不能超过 2MB");
+        ThrowUtils.throwIf(pictureSize > 4 * ONE_M, ErrorCode.PARAMS_ERROR, "图片大小不能超过 4MB");
         // 2. 校验文件后缀
         // 获取文件后缀
         String pictureSuffix = FileUtil.getSuffix(multipartFile.getOriginalFilename());

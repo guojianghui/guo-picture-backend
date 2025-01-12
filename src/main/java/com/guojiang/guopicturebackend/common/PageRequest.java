@@ -21,7 +21,7 @@ public class PageRequest {
     /**
      * 排序字段
      */
-    private String sortFiled;
+    private String sortField;
 
     /**
      * 排列顺序（默认升序）

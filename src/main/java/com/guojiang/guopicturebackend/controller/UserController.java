@@ -11,14 +11,17 @@ import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
 import com.guojiang.guopicturebackend.model.dto.user.*;
 import com.guojiang.guopicturebackend.model.entity.User;
+import com.guojiang.guopicturebackend.model.vo.picture.PictureTagCategoryVO;
 import com.guojiang.guopicturebackend.model.vo.user.LoginMaskedUserVO;
 import com.guojiang.guopicturebackend.model.vo.user.MaskedUserVO;
+import com.guojiang.guopicturebackend.model.vo.user.UserRoleVO;
 import com.guojiang.guopicturebackend.service.UserService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.util.Arrays;
 import java.util.List;
 
 @RestController
@@ -187,5 +190,18 @@ public class UserController {
         // 将脱敏用户列表放入脱敏用户分页
         maskedUserVOPage.setRecords(maskedUserVOList);
         return ResultUtils.success(maskedUserVOPage);
+    }
+
+    /**
+     * 获取常见的图片标签、分类列表（主页展示）
+     *
+     * @return
+     */
+    @GetMapping("/role")
+    public BaseResponse<UserRoleVO> listUserRole() {
+        UserRoleVO userRoleVO = new UserRoleVO();
+        List<String> userRoleList = Arrays.asList("user","admin","vip","svip");
+        userRoleVO.setUserRoleList(userRoleList);
+        return ResultUtils.success(userRoleVO);
     }
 }

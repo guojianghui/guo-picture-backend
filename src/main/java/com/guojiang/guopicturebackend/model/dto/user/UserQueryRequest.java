@@ -14,7 +14,7 @@ import java.io.Serializable;
 public class UserQueryRequest extends PageRequest implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = -7148833954882984090L;
+    private static final long serialVersionUID = 4363736304793265727L;
     
     /**
      * id
@@ -35,6 +35,11 @@ public class UserQueryRequest extends PageRequest implements Serializable {
      * 个性签名（用户简介）
      */
     private String userProfile;
+
+    /**
+     * 搜索词（同时搜昵称、个签等）
+     */
+    private String searchText;
     
     /**
      * 用户角色：user/admin
