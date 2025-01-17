@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureQueryRequest;
+import com.guojiang.guopicturebackend.model.dto.picture.PictureReviewRequest;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureUploadRequest;
 import com.guojiang.guopicturebackend.model.entity.Picture;
 import com.guojiang.guopicturebackend.model.entity.User;
@@ -22,12 +23,12 @@ public interface PictureService extends IService<Picture> {
     /**
      * 上传图片
      *
-     * @param multipartFile
+     * @param inputSource 文件输入源
      * @param pictureUploadRequest
      * @param loginUser
      * @return
      */
-    PictureVO uploadPicture(MultipartFile multipartFile, PictureUploadRequest pictureUploadRequest, User loginUser);
+    PictureVO uploadPicture(Object inputSource, PictureUploadRequest pictureUploadRequest, User loginUser);
 
 
     /**
@@ -58,7 +59,24 @@ public interface PictureService extends IService<Picture> {
 
     /**
      * 校验图片合法性
+     *
      * @param picture
      */
     void validPicture(Picture picture);
+
+    /**
+     * 图片审核
+     *
+     * @param pictureReviewRequest
+     * @param loginUser
+     */
+    void doPictureReview(PictureReviewRequest pictureReviewRequest, User loginUser);
+    
+    /**
+     * 在上传、更新、编辑图片以后填充审核相关参数
+     *
+     * @param picture
+     * @param loginUser
+     */
+    void fillReviewParams(Picture picture, User loginUser);
 }

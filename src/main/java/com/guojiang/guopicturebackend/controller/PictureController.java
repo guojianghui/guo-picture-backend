@@ -11,12 +11,10 @@ import com.guojiang.guopicturebackend.common.ResultUtils;
 import com.guojiang.guopicturebackend.constant.UserConstant;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
-import com.guojiang.guopicturebackend.model.dto.picture.PictureEditRequest;
-import com.guojiang.guopicturebackend.model.dto.picture.PictureQueryRequest;
-import com.guojiang.guopicturebackend.model.dto.picture.PictureUpdateRequest;
-import com.guojiang.guopicturebackend.model.dto.picture.PictureUploadRequest;
+import com.guojiang.guopicturebackend.model.dto.picture.*;
 import com.guojiang.guopicturebackend.model.entity.Picture;
 import com.guojiang.guopicturebackend.model.entity.User;
+import com.guojiang.guopicturebackend.model.enums.PictureReviewStatusEnum;
 import com.guojiang.guopicturebackend.model.vo.picture.PictureTagCategoryVO;
 import com.guojiang.guopicturebackend.model.vo.picture.PictureVO;
 import com.guojiang.guopicturebackend.service.PictureService;
@@ -44,21 +42,37 @@ public class PictureController {
     private PictureService pictureService;
 
     /**
-     * 上传图片（支持重新上传，现阶段管理员使用）
+     * 上传本地图片（支持重新上传，现阶段已经允许用户使用）
      *
      * @param multipartFile
      * @param pictureUploadRequest
      * @param request
      * @return
      */
-    @PostMapping("/upload")
-    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
-    public BaseResponse<PictureVO> uploadPicture(
+    @PostMapping("/upload/file")
+    public BaseResponse<PictureVO> uploadPictureByFile(
             @RequestPart("file") MultipartFile multipartFile,
             PictureUploadRequest pictureUploadRequest,
             HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
         PictureVO pictureVO = pictureService.uploadPicture(multipartFile, pictureUploadRequest, loginUser);
+        return ResultUtils.success(pictureVO);
+    }
+
+    /**
+     * 图片地址上传图片（支持重新上传，现阶段已经允许用户使用）
+     *
+     * @param pictureUploadRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/upload/url")
+    public BaseResponse<PictureVO> uploadPictureByUrl(
+            @RequestBody PictureUploadRequest pictureUploadRequest,
+            HttpServletRequest request) {
+        User loginUser = userService.getLoginUser(request);
+        String fileUrl = pictureUploadRequest.getFileUrl();
+        PictureVO pictureVO = pictureService.uploadPicture(fileUrl, pictureUploadRequest, loginUser);
         return ResultUtils.success(pictureVO);
     }
 
@@ -91,11 +105,12 @@ public class PictureController {
      * 更新图片（仅管理员可用）
      *
      * @param pictureUpdateRequest
+     * @param request
      * @return
      */
     @PostMapping("/update")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
-    public BaseResponse<Boolean> updatePicture(@RequestBody PictureUpdateRequest pictureUpdateRequest) {
+    public BaseResponse<Boolean> updatePicture(@RequestBody PictureUpdateRequest pictureUpdateRequest, HttpServletRequest request) {
         Long updatePictureId = pictureUpdateRequest.getId();
         // 判断更新请求体是否正常
         ThrowUtils.throwIf(pictureUpdateRequest == null || updatePictureId <= 0
@@ -112,6 +127,8 @@ public class PictureController {
         picture.setUpdateTime(new Date());
         // 图片合法性校验
         pictureService.validPicture(picture);
+        // 补充审核参数
+        pictureService.fillReviewParams(picture, userService.getLoginUser(request));
         // 操作数据库  
         boolean updateResult = pictureService.updateById(picture);
         ThrowUtils.throwIf(!updateResult, ErrorCode.OPERATION_ERROR, "更新失败，系统错误");
@@ -127,7 +144,7 @@ public class PictureController {
     @GetMapping("/get")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Picture> getPictureById(Long id) {
-        ThrowUtils.throwIf(id <= 0, ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(id <= 0, ErrorCode.PARAMS_ERROR, "参数非法");
         // 查询数据库  
         Picture picture = pictureService.getById(id);
         ThrowUtils.throwIf(ObjUtil.isNull(picture), ErrorCode.NOT_FOUND_ERROR, "要获取的图片不存在");
@@ -143,8 +160,17 @@ public class PictureController {
      */
     @GetMapping("/get/vo")
     public BaseResponse<PictureVO> getPictureVOById(Long id, HttpServletRequest request) {
+        // 用户未登录，无法根据 id 获取图片视图
+        User loginUser = userService.getLoginUser(request);
+        ThrowUtils.throwIf(loginUser == null, ErrorCode.OPERATION_ERROR, "请先登录");
+        Long loginUserId = loginUser.getId();
         BaseResponse<Picture> pictureBaseResponse = this.getPictureById(id);
         Picture picture = pictureBaseResponse.getData();
+        // 如果该图片未过审，则只有管理员或者图片创建人能查看该图片信息
+        // 如果该图片过审，那么所有用户都可以查看该图片信息
+        PictureReviewStatusEnum reviewStatusEnum = PictureReviewStatusEnum.getEnumByValue(picture.getReviewStatus());
+        ThrowUtils.throwIf(!(userService.isAdmin(loginUser) || picture.getUserId().equals(loginUserId)
+                || PictureReviewStatusEnum.PASS.equals(reviewStatusEnum)), ErrorCode.NO_AUTH_ERROR, "无权查看图片信息");
         return ResultUtils.success(pictureService.getPictureVO(picture, request));
     }
 
@@ -172,6 +198,8 @@ public class PictureController {
         long size = pictureQueryRequest.getPageSize();
         // 限制爬虫  
         ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
+        // 非管理员只能看到审核通过的数据
+        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
         // 查询数据库  
         Page<Picture> picturePage = pictureService.page(new Page<>(current, size),
                 pictureService.getQueryWrapper(pictureQueryRequest));
@@ -208,6 +236,8 @@ public class PictureController {
         // 仅本人或管理员可编辑
         ThrowUtils.throwIf(!editPicture.getUserId().equals(loginUser.getId())
                 && !userService.isAdmin(loginUser), ErrorCode.NO_AUTH_ERROR, "无权编辑图片");
+        // 补充审核参数
+        pictureService.fillReviewParams(picture, loginUser);
         // 操作数据库  
         boolean editResult = pictureService.updateById(picture);
         ThrowUtils.throwIf(!editResult, ErrorCode.OPERATION_ERROR, "编辑失败，系统错误");
@@ -242,5 +272,20 @@ public class PictureController {
         pictureTagCategoryVO.setTagList(tagList);
         pictureTagCategoryVO.setCategoryList(categoryList);
         return ResultUtils.success(pictureTagCategoryVO);
+    }
+
+    /**
+     * 审核图片（仅管理员可用）
+     *
+     * @param pictureReviewRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/review")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Boolean> doPictureReview(@RequestBody PictureReviewRequest pictureReviewRequest, HttpServletRequest request) {
+        User loginUser = userService.getLoginUser(request);
+        pictureService.doPictureReview(pictureReviewRequest, loginUser);
+        return ResultUtils.success(true);
     }
 }
