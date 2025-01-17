@@ -2,10 +2,7 @@ package com.guojiang.guopicturebackend.manager.upload;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.http.HttpResponse;
-import cn.hutool.http.HttpStatus;
-import cn.hutool.http.HttpUtil;
-import cn.hutool.http.Method;
+import cn.hutool.http.*;
 import com.guojiang.guopicturebackend.exception.BusinessException;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
@@ -38,36 +35,36 @@ public class UrlPictureUpload extends PictureUploadTemplate {
         ThrowUtils.throwIf(!fileUrl.startsWith("http://") && !fileUrl.startsWith("https://")
                 , ErrorCode.PARAMS_ERROR, "仅支持 HTTP 或 HTTPS 协议的图片地址");
         // 4. 发送 HEAD 请求验证文件是否存在
-        HttpResponse httpResponse = null;
+        HttpResponse response = null;
         try {
             // 非正常返回，无需执行其他判断，也不需要报错
-            httpResponse = HttpUtil.createRequest(Method.HEAD, fileUrl).execute();
-            if (httpResponse.getStatus() != HttpStatus.HTTP_OK) {
+            response = HttpUtil.createRequest(Method.HEAD,fileUrl).execute();
+            if (response.getStatus() != HttpStatus.HTTP_OK) {
                 return;
             }
             // 5. 文件存在，文件类型校验
-            String contentType = httpResponse.header("Content-Type");
+            String contentType = response.header("Content-Type");
             if (StrUtil.isNotBlank(contentType)) {
                 final List<String> ALLOW_CONTENT_TYPES = Arrays.asList("image/jpeg", "image/png", "image/jpg"
-                        , "image/webp", "image/bmp", "image/svg");
+                        , "image/webp", "image/bmp");
                 ThrowUtils.throwIf(!ALLOW_CONTENT_TYPES.contains(contentType)
                         , ErrorCode.PARAMS_ERROR, "不支持上传该类型的图片");
             }
             // 6. 文件存在，文件大小校验
-            String contentLengthStr = httpResponse.header("Content-Length");
+            String contentLengthStr = response.header("Content-Length");
             if (StrUtil.isNotBlank(contentLengthStr)) {
                 try {
                     long contentLength = Long.parseLong(contentLengthStr);
                     final long ONE_M = 1024 * 1024;
                     ThrowUtils.throwIf(contentLength > 4 * ONE_M, ErrorCode.PARAMS_ERROR, "图片大小不能超过 4MB");
                 } catch (NumberFormatException e) {
-                    throw new BusinessException(ErrorCode.PARAMS_ERROR,"文件大小格式异常");
+                    throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件大小格式异常");
                 }
             }
         } finally {
             // 释放资源
-            if (httpResponse != null) {
-                httpResponse.close();
+            if (response != null) {
+                response.close();
             }
         }
     }

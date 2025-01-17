@@ -11,7 +11,7 @@ import java.io.Serializable;
 public class PictureUploadRequest implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = 4704831434608948331L;
+    private static final long serialVersionUID = 7146747227031043976L;
     
     /**
      * 图片 id（用于修改）

@@ -35,7 +35,7 @@ import java.util.List;
  */
 @Slf4j
 @Service
-
+@Deprecated
 public class FileManager {
 
     @Resource
@@ -147,13 +147,11 @@ public class FileManager {
      */
     public UploadPictureResult uploadPictureByUrl(String fileUrl, String uploadPathPrefix) {
         // 1. 校验图片URL（可以自定义添加其他逻辑）
-        // todo 
         validPictureUrl(fileUrl);
         // 2. 图片上传地址（格式化时间 + 随机Id + 文件名）
         // 自己拼接文件名，可以增加安全性
         String uuid = RandomUtil.randomString(16);
 //        String originalFilename = multipartFile.getOriginalFilename();
-        // todo
         String originalFilename = FileUtil.mainName(fileUrl);
         // 拼接文件名称
         String uploadPictureName = String.format("%s_%s.%s",
@@ -166,7 +164,6 @@ public class FileManager {
         // 上传文件
         try {
             file = File.createTempFile(uploadPath, null);
-            // todo 下载图片
             HttpUtil.downloadFile(fileUrl, file);
             // 执行
             PutObjectResult putObjectResult = cosManager.putPictureObject(uploadPath, file);
