@@ -27,7 +27,7 @@ public class FilePictureUpload extends PictureUploadTemplate {
         // 获取文件后缀
         String pictureSuffix = FileUtil.getSuffix(multipartFile.getOriginalFilename());
         // 定义允许上传的文件后缀列表
-        final List<String> ALLOW_SUFFIX_LIST = Arrays.asList("jpeg", "png", "jpg", "webp", "bmp", "svg");
+        final List<String> ALLOW_SUFFIX_LIST = Arrays.asList("jpeg", "png", "jpg", "webp", "bmp");
         ThrowUtils.throwIf(!ALLOW_SUFFIX_LIST.contains(pictureSuffix)
                 , ErrorCode.PARAMS_ERROR, "不支持上传该类型的图片");
     }

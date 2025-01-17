@@ -51,8 +51,7 @@ public class PictureController {
      */
     @PostMapping("/upload/file")
     public BaseResponse<PictureVO> uploadPictureByFile(
-            @RequestPart("file") MultipartFile multipartFile,
-            PictureUploadRequest pictureUploadRequest,
+            @RequestPart("file") MultipartFile multipartFile, PictureUploadRequest pictureUploadRequest,
             HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
         PictureVO pictureVO = pictureService.uploadPicture(multipartFile, pictureUploadRequest, loginUser);

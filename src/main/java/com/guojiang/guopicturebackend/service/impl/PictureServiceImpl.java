@@ -9,10 +9,10 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.guojiang.guopicturebackend.exception.BusinessException;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
-import com.guojiang.guopicturebackend.manager.FileManager;
 import com.guojiang.guopicturebackend.manager.upload.FilePictureUpload;
 import com.guojiang.guopicturebackend.manager.upload.PictureUploadTemplate;
 import com.guojiang.guopicturebackend.manager.upload.UrlPictureUpload;
+import com.guojiang.guopicturebackend.mapper.PictureMapper;
 import com.guojiang.guopicturebackend.model.dto.file.UploadPictureResult;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureQueryRequest;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureReviewRequest;
@@ -20,19 +20,20 @@ import com.guojiang.guopicturebackend.model.dto.picture.PictureUploadRequest;
 import com.guojiang.guopicturebackend.model.entity.Picture;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.enums.PictureReviewStatusEnum;
-import com.guojiang.guopicturebackend.model.vo.user.MaskedUserVO;
 import com.guojiang.guopicturebackend.model.vo.picture.PictureVO;
+import com.guojiang.guopicturebackend.model.vo.user.MaskedUserVO;
 import com.guojiang.guopicturebackend.service.PictureService;
-import com.guojiang.guopicturebackend.mapper.PictureMapper;
 import com.guojiang.guopicturebackend.service.UserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
-import java.util.*;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -44,9 +45,6 @@ import java.util.stream.Collectors;
 @Slf4j
 public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         implements PictureService {
-
-    @Resource
-    private FileManager fileManager;
 
     @Resource
     private UserService userService;
@@ -69,6 +67,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     public PictureVO uploadPicture(Object inputSource, PictureUploadRequest pictureUploadRequest, User loginUser) {
         // 1. 校验参数
         ThrowUtils.throwIf(loginUser == null, ErrorCode.NO_AUTH_ERROR, "请先登录");
+        ThrowUtils.throwIf(inputSource == null, ErrorCode.PARAMS_ERROR, "图片为空");
         // 2. 判断是更新还是新增
         Long pictureId = null;
         if (pictureUploadRequest != null) {
