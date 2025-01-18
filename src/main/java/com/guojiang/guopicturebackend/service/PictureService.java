@@ -5,10 +5,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureQueryRequest;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureReviewRequest;
+import com.guojiang.guopicturebackend.model.dto.picture.PictureUploadByBatchRequest;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureUploadRequest;
 import com.guojiang.guopicturebackend.model.entity.Picture;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.vo.picture.PictureVO;
+import io.swagger.models.auth.In;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
@@ -23,7 +25,7 @@ public interface PictureService extends IService<Picture> {
     /**
      * 上传图片
      *
-     * @param inputSource 文件输入源
+     * @param inputSource          文件输入源
      * @param pictureUploadRequest
      * @param loginUser
      * @return
@@ -71,7 +73,7 @@ public interface PictureService extends IService<Picture> {
      * @param loginUser
      */
     void doPictureReview(PictureReviewRequest pictureReviewRequest, User loginUser);
-    
+
     /**
      * 在上传、更新、编辑图片以后填充审核相关参数
      *
@@ -79,4 +81,13 @@ public interface PictureService extends IService<Picture> {
      * @param loginUser
      */
     void fillReviewParams(Picture picture, User loginUser);
+
+    /**
+     * 批量抓取和创建图片（管理员使用）
+     *
+     * @param pictureUploadByBatchRequest
+     * @param loginUser
+     * @return 批量抓取的图片数
+     */
+    Integer uploadPictureByBatch(PictureUploadByBatchRequest pictureUploadByBatchRequest, User loginUser);
 }

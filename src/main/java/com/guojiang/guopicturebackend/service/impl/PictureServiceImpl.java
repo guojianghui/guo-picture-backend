@@ -3,6 +3,7 @@ package com.guojiang.guopicturebackend.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -16,20 +17,27 @@ import com.guojiang.guopicturebackend.mapper.PictureMapper;
 import com.guojiang.guopicturebackend.model.dto.file.UploadPictureResult;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureQueryRequest;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureReviewRequest;
+import com.guojiang.guopicturebackend.model.dto.picture.PictureUploadByBatchRequest;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureUploadRequest;
 import com.guojiang.guopicturebackend.model.entity.Picture;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.enums.PictureReviewStatusEnum;
+import com.guojiang.guopicturebackend.model.enums.UserRoleEnum;
 import com.guojiang.guopicturebackend.model.vo.picture.PictureVO;
 import com.guojiang.guopicturebackend.model.vo.user.MaskedUserVO;
 import com.guojiang.guopicturebackend.service.PictureService;
 import com.guojiang.guopicturebackend.service.UserService;
 import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.io.IOException;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +66,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     /**
      * 上传/编辑图片（公共图库）
      *
-     * @param inputSource 文件输入源
+     * @param inputSource          文件输入源
      * @param pictureUploadRequest
      * @param loginUser
      * @return
@@ -87,26 +95,38 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         String uploadPathPrefix = String.format("public/%s", loginUser.getId());
         // 根据 inputSource 的类型区分上传方式
         PictureUploadTemplate pictureUploadTemplate = filePictureUpload;
-        if(inputSource instanceof String) {
+        if (inputSource instanceof String) {
             pictureUploadTemplate = urlPictureUpload;
         }
         UploadPictureResult uploadPictureResult = pictureUploadTemplate.uploadPicture(inputSource, uploadPathPrefix);
         // 4. 构造入库对象
         Picture picture = new Picture();
         picture.setUrl(uploadPictureResult.getUrl());
-        picture.setName(uploadPictureResult.getPicName());
+        String picName = uploadPictureResult.getPicName();
+        // 如果图片上传请求体中传递了图片名称，则默认选择，这样可以提供自己定义图片名称的功能
+        if(pictureUploadRequest != null && StrUtil.isNotBlank(pictureUploadRequest.getPicName())) {
+            picName = pictureUploadRequest.getPicName();
+        }
+        picture.setName(picName);
         picture.setPicSize(uploadPictureResult.getPicSize());
         picture.setPicWidth(uploadPictureResult.getPicWidth());
         picture.setPicHeight(uploadPictureResult.getPicHeight());
         picture.setPicScale(uploadPictureResult.getPicScale());
         picture.setPicFormat(uploadPictureResult.getPicFormat());
         picture.setUserId(loginUser.getId());
+        // 如果批量创建图片设置了分类和标签，则补充
+        if(StrUtil.isNotBlank(pictureUploadRequest.getCategory())) {
+            picture.setCategory(pictureUploadRequest.getCategory());
+        }
+        if(CollUtil.isNotEmpty(pictureUploadRequest.getTags())) {
+            picture.setTags(JSONUtil.toJsonStr(pictureUploadRequest.getTags()));
+        }
         // 补充审核参数
         this.fillReviewParams(picture, loginUser);
         // 5. 插入数据到数据库
         // 如果pictureId不为空，表示更新，否则是新增
         if (pictureId != null) {
-            // 更新需要补充id和编辑时间
+            // 更新需要补充id和编辑时间（有id才能知道已经存在数据，是更新操作）
             picture.setId(pictureId);
             picture.setEditTime(new Date());
         }
@@ -315,6 +335,89 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             // 非管理创建、编辑图片，默认状态都是待审核
             picture.setReviewStatus(PictureReviewStatusEnum.REVIEWING.getValue());
         }
+    }
+
+    /**
+     * 批量抓取和创建图片（管理员使用）
+     *
+     * @param pictureUploadByBatchRequest
+     * @param loginUser
+     * @return 批量抓取的图片数
+     */
+    @Override
+    public Integer uploadPictureByBatch(PictureUploadByBatchRequest pictureUploadByBatchRequest, User loginUser) {
+        // 1. 校验参数
+        // 管理员才能使用
+        ThrowUtils.throwIf(!UserRoleEnum.ADMIN.getValue().equals(loginUser.getUserRole()), ErrorCode.NO_AUTH_ERROR, "无权限");
+        // 常规参数校验
+        ThrowUtils.throwIf(pictureUploadByBatchRequest == null, ErrorCode.PARAMS_ERROR, "pictureUploadByBatchRequest为空");
+        String searchText = pictureUploadByBatchRequest.getSearchText();
+        Integer count = pictureUploadByBatchRequest.getCount();
+        if(ObjUtil.isEmpty(count)) {
+            count = 10;
+        } else {
+            if (count > 30) {
+                throw new BusinessException(ErrorCode.PARAMS_ERROR, "最多抓取30条");
+            }
+        }
+        // 2. 抓取内容
+        String fetchUrl = String.format("https://cn.bing.com/images/async?q=%s&mmasync=1", searchText);
+        Document document;
+        try {
+            document = Jsoup.connect(fetchUrl).get();
+        } catch (IOException e) {
+            log.error("Jsoup获取页面失败", e);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "Jsoup获取页面失败，请稍候重试");
+        }
+        // 3. 解析内容
+        // 获得外层元素
+        Element div = document.getElementsByClass("dgControl").first();
+        if (ObjUtil.isEmpty(div)) {
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "获取元素失败，请稍候重试");
+        }
+        // 获得图片元素列表
+        Elements imgElementList = div.select("img.mimg");
+        // 上传成功的数量
+        int uploadCount = 0;
+        // 图片前缀
+        String namePrefix = pictureUploadByBatchRequest.getNamePrefix();
+        // 如果名称前缀为空，默认设置为搜索词
+        if(StrUtil.isBlank(namePrefix)) {
+            namePrefix = searchText;
+        }
+        // 分类标签字段
+        List<String> tags = pictureUploadByBatchRequest.getTags();
+        String category = pictureUploadByBatchRequest.getCategory();
+        // 遍历元素，依次上传图片
+        for (Element imgElement : imgElementList) {
+            String fileUrl = imgElement.attr("src");
+            if (StrUtil.isBlank(fileUrl)) {
+                log.info("当前链接为空，已跳过: {}", fileUrl);
+                continue;
+            }
+            // 处理图片上传地址，防止出现转义问题  
+            int questionMarkIndex = fileUrl.indexOf("?");
+            if (questionMarkIndex > -1) {
+                fileUrl = fileUrl.substring(0, questionMarkIndex);
+            }
+            // 上传图片  
+            PictureUploadRequest pictureUploadRequest = new PictureUploadRequest();
+            pictureUploadRequest.setFileUrl(fileUrl);
+            pictureUploadRequest.setPicName(namePrefix + (uploadCount + 1));
+            pictureUploadRequest.setCategory(category);
+            pictureUploadRequest.setTags(tags);
+            try {
+                PictureVO pictureVO = this.uploadPicture(fileUrl, pictureUploadRequest, loginUser);
+                uploadCount++;
+            } catch (Exception e) {
+                log.error("图片上传失败", e);
+                continue;
+            }
+            if (uploadCount >= count) {
+                break;
+            }
+        }
+        return uploadCount;
     }
 }
 
