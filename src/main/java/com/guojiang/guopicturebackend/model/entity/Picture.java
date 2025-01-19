@@ -20,7 +20,7 @@ public class Picture implements Serializable {
 
 
     @TableField(exist = false)
-    private static final long serialVersionUID = -3074322589163609024L;
+    private static final long serialVersionUID = 3620619440526346363L;
 
     /**
      * id
@@ -32,6 +32,11 @@ public class Picture implements Serializable {
      * 图片 url
      */
     private String url;
+
+    /**
+     * 缩略图 url
+     */
+    private String thumbnailUrl;
 
     /**
      * 图片名称
@@ -82,6 +87,11 @@ public class Picture implements Serializable {
      * 创建用户 id
      */
     private Long userId;
+    
+    /**
+     * 原图 url
+     */
+    private String originUrl;
 
     /**
      * 审核状态：0-待审核; 1-通过; 2-拒绝

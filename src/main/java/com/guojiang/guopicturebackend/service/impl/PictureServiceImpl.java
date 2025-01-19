@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.guojiang.guopicturebackend.exception.BusinessException;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
+import com.guojiang.guopicturebackend.manager.CosManager;
 import com.guojiang.guopicturebackend.manager.upload.FilePictureUpload;
 import com.guojiang.guopicturebackend.manager.upload.PictureUploadTemplate;
 import com.guojiang.guopicturebackend.manager.upload.UrlPictureUpload;
@@ -33,6 +34,7 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.springframework.beans.BeanUtils;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -62,6 +64,9 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
     @Resource
     private UrlPictureUpload urlPictureUpload;
+    
+    @Resource
+    private CosManager cosManager;
 
     /**
      * 上传/编辑图片（公共图库）
@@ -89,6 +94,8 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             // 仅本人或管理员可更新（编辑）图片
             ThrowUtils.throwIf(!(userService.isAdmin(loginUser) || picture.getUserId().equals(loginUser.getId()))
                     , ErrorCode.NO_AUTH_ERROR, "无权编辑图片");
+            // 更新需要先删除对象存储中的旧图片数据
+            this.clearCosPictureFile(picture);
         }
         // 3. 上传图片到公共图库，得到图片信息
         // 公共图库前缀：public/userId
@@ -102,9 +109,11 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 4. 构造入库对象
         Picture picture = new Picture();
         picture.setUrl(uploadPictureResult.getUrl());
+        picture.setThumbnailUrl(uploadPictureResult.getThumbnailUrl());
+        picture.setOriginUrl(uploadPictureResult.getOriginUrl());
         String picName = uploadPictureResult.getPicName();
-        // 如果图片上传请求体中传递了图片名称，则默认选择，这样可以提供自己定义图片名称的功能
-        if(pictureUploadRequest != null && StrUtil.isNotBlank(pictureUploadRequest.getPicName())) {
+        // 如果图片上传请求体中传递了图片名称，则默认选择，这样可以提供批量上传图片时，管理员自由定义图片名称的功能
+        if (pictureUploadRequest != null && StrUtil.isNotBlank(pictureUploadRequest.getPicName())) {
             picName = pictureUploadRequest.getPicName();
         }
         picture.setName(picName);
@@ -115,10 +124,10 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         picture.setPicFormat(uploadPictureResult.getPicFormat());
         picture.setUserId(loginUser.getId());
         // 如果批量创建图片设置了分类和标签，则补充
-        if(StrUtil.isNotBlank(pictureUploadRequest.getCategory())) {
+        if (StrUtil.isNotBlank(pictureUploadRequest.getCategory())) {
             picture.setCategory(pictureUploadRequest.getCategory());
         }
-        if(CollUtil.isNotEmpty(pictureUploadRequest.getTags())) {
+        if (CollUtil.isNotEmpty(pictureUploadRequest.getTags())) {
             picture.setTags(JSONUtil.toJsonStr(pictureUploadRequest.getTags()));
         }
         // 补充审核参数
@@ -126,7 +135,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 5. 插入数据到数据库
         // 如果pictureId不为空，表示更新，否则是新增
         if (pictureId != null) {
-            // 更新需要补充id和编辑时间（有id才能知道已经存在数据，是更新操作）
+            // 补充id和编辑时间（有id才能知道已经存在数据，自动判别为更新操作）
             picture.setId(pictureId);
             picture.setEditTime(new Date());
         }
@@ -353,7 +362,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         ThrowUtils.throwIf(pictureUploadByBatchRequest == null, ErrorCode.PARAMS_ERROR, "pictureUploadByBatchRequest为空");
         String searchText = pictureUploadByBatchRequest.getSearchText();
         Integer count = pictureUploadByBatchRequest.getCount();
-        if(ObjUtil.isEmpty(count)) {
+        if (ObjUtil.isEmpty(count)) {
             count = 10;
         } else {
             if (count > 30) {
@@ -382,7 +391,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 图片前缀
         String namePrefix = pictureUploadByBatchRequest.getNamePrefix();
         // 如果名称前缀为空，默认设置为搜索词
-        if(StrUtil.isBlank(namePrefix)) {
+        if (StrUtil.isBlank(namePrefix)) {
             namePrefix = searchText;
         }
         // 分类标签字段
@@ -418,6 +427,39 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             }
         }
         return uploadCount;
+    }
+
+    /**
+     * 清理对象存储图片文件
+     *
+     * @param picture
+     * @return
+     */
+    @Async
+    @Override
+    public void clearCosPictureFile(Picture picture) {
+        // 1. 判断图片是否被多条数据关联（如果有秒传业务，这是必须判断的逻辑）
+        String pictureOriginUrl = picture.getOriginUrl();
+        long count = this.lambdaQuery().eq(Picture::getOriginUrl, pictureOriginUrl).count();
+        // 找不到图片直接报错，给出提示信息
+        ThrowUtils.throwIf(count < 1,ErrorCode.PARAMS_ERROR, "要删除的图片不存在");
+        // 不止一条数据用到了这张图片，无法清理，给出提示信息
+        ThrowUtils.throwIf(count > 1,ErrorCode.OPERATION_ERROR, "该图片关联多条数据，无法直接删除，请整理后再删除");
+        // 2. 执行删除
+        // 先删除 webp 压缩图
+        String pictureUrl = picture.getUrl();
+        if (StrUtil.isNotBlank(pictureUrl)) {
+            cosManager.deleteObject(pictureUrl);
+        }
+        // 再删缩略图
+        String thumbnailUrl = picture.getThumbnailUrl();
+        if (StrUtil.isNotBlank(thumbnailUrl)) {
+            cosManager.deleteObject(thumbnailUrl);
+        }
+        // 再删原图
+        if (StrUtil.isNotBlank(pictureOriginUrl)) {
+            cosManager.deleteObject(pictureOriginUrl);
+        }
     }
 }
 

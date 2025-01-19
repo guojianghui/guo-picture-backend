@@ -2,6 +2,10 @@ server:
   port: 8123
   servlet:
     context-path: /api
+    # cookie 3.5 小时过期
+    session:
+      cookie:
+        max-age: 12600
 spring:
   application:
     name: guo-picture-backend
@@ -17,6 +21,11 @@ spring:
     host: localhost
     port: 6379
     timeout: 5000 # 五秒没有连接上Redis则报失败
+  # Session 配置
+  session:
+    store-type: redis
+    # session 3.5 小时过期
+    timeout: 12600
   # 开放更大的文件上传体积  
   servlet:
     multipart:

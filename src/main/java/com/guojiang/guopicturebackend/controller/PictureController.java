@@ -130,7 +130,9 @@ public class PictureController {
         // 仅本人或者管理员可以删除图片
         ThrowUtils.throwIf(!oldPicture.getUserId().equals(loginUser.getId()) && !userService.isAdmin(loginUser)
                 , ErrorCode.NO_AUTH_ERROR, "无权删除该图片");
-        // 权限验证通过，操作数据库删除图片
+        // 先删除对象存储图片
+        pictureService.clearCosPictureFile(oldPicture);
+        // 再操作数据库删除图片
         boolean removeResult = pictureService.removeById(deletePictureId);
         ThrowUtils.throwIf(!removeResult, ErrorCode.OPERATION_ERROR, "删除失败，系统错误");
         return ResultUtils.success(true);
