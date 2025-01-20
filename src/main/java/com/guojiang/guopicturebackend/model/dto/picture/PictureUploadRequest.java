@@ -12,7 +12,7 @@ import java.util.List;
 public class PictureUploadRequest implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = -1870002699007791642L;
+    private static final long serialVersionUID = 3397136099241020039L;
     
     /**
      * 图片 id（用于修改）
@@ -28,6 +28,11 @@ public class PictureUploadRequest implements Serializable {
      * 图片名称
      */
     private String picName;
+
+    /**
+     * 空间 id
+     */
+    private Long spaceId;
 
     /**
      * 批量图片分类  

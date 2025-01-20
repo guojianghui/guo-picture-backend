@@ -22,5 +22,17 @@ public interface UserConstant {
      */
     String ADMIN_ROLE = "admin";
 
+
+    /**
+     * 会员
+     */
+    String VIP = "vip";
+
+
+    /**
+     * 超级会员
+     */
+    String SVIP = "svip";
+
     // endregion
 }

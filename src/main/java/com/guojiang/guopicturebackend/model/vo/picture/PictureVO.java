@@ -18,7 +18,7 @@ import java.util.List;
 public class PictureVO implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = -1816423352870330108L;
+    private static final long serialVersionUID = 6065343249022211071L;
 
     /**
      * id
@@ -89,6 +89,11 @@ public class PictureVO implements Serializable {
      * 创建用户 id
      */
     private Long userId;
+
+    /**
+     * 空间 id
+     */
+    private Long spaceId;
 
     /**
      * 创建时间

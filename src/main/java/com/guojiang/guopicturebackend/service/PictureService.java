@@ -3,10 +3,7 @@ package com.guojiang.guopicturebackend.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.guojiang.guopicturebackend.model.dto.picture.PictureQueryRequest;
-import com.guojiang.guopicturebackend.model.dto.picture.PictureReviewRequest;
-import com.guojiang.guopicturebackend.model.dto.picture.PictureUploadByBatchRequest;
-import com.guojiang.guopicturebackend.model.dto.picture.PictureUploadRequest;
+import com.guojiang.guopicturebackend.model.dto.picture.*;
 import com.guojiang.guopicturebackend.model.entity.Picture;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.vo.picture.PictureVO;
@@ -42,7 +39,7 @@ public interface PictureService extends IService<Picture> {
     QueryWrapper<Picture> getQueryWrapper(PictureQueryRequest pictureQueryRequest);
 
     /**
-     * 获得脱敏图片信息
+     * 获取图片封装类视图
      *
      * @param picture
      * @param request
@@ -51,11 +48,11 @@ public interface PictureService extends IService<Picture> {
     PictureVO getPictureVO(Picture picture, HttpServletRequest request);
 
     /**
-     * 分页获取脱敏图片信息列表
+     * 分页获取图片封装类视图
      *
      * @param picturePage
      * @param request
-     * @return 脱敏后的图片信息分页列表
+     * @return 图片封装类视图分页列表
      */
     Page<PictureVO> getPictureVOPage(Page<Picture> picturePage, HttpServletRequest request);
 
@@ -98,4 +95,30 @@ public interface PictureService extends IService<Picture> {
      * @return
      */
     void clearCosPictureFile(Picture picture);
+
+    /**
+     * 删除图片
+     *
+     * @param pictureId
+     * @param loginUser
+     * @return
+     */
+    boolean deletePicture(long pictureId, User loginUser);
+
+    /**
+     * 编辑图片（公共图库：图片创建者/管理员；非公共图库：图库管理者）
+     *
+     * @param pictureEditRequest
+     * @param loginUser
+     * @return
+     */
+    boolean editPicture(PictureEditRequest pictureEditRequest, User loginUser);
+
+    /**
+     * 校验用户是否有修改空间图片的权限
+     *
+     * @param picture
+     * @param loginUser
+     */
+    void checkPictureAuth(Picture picture, User loginUser);
 }
