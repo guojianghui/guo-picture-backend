@@ -197,11 +197,11 @@ public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
         ThrowUtils.throwIf(UserConstant.DEFAULT_ROLE.equals(user.getUserRole())
                         && (spaceAddRequest.getSpaceLevel() == SpaceLevelEnum.VIP.getValue()
                         || spaceAddRequest.getSpaceLevel() == SpaceLevelEnum.SVIP.getValue())
-                , ErrorCode.NO_AUTH_ERROR, "您是普通用户，无法创建会员空间");
+                , ErrorCode.NO_AUTH_ERROR, "您是普通用户，无法享受会员空间");
         // 会员无法创建超级会员空间
         ThrowUtils.throwIf(UserConstant.VIP.equals(user.getUserRole())
                         && spaceAddRequest.getSpaceLevel() == SpaceLevelEnum.SVIP.getValue()
-                , ErrorCode.NO_AUTH_ERROR, "升级到超级会员，可享受超级会员空间");
+                , ErrorCode.NO_AUTH_ERROR, "您已开通会员，升级到超级会员，可享受超级会员空间");
         // 2. 填充实体类数据
         Space space = new Space();
         BeanUtils.copyProperties(spaceAddRequest, space);

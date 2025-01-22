@@ -127,7 +127,7 @@ public class PictureController {
     public BaseResponse<Boolean> deletePicture(@RequestBody DeleteRequest deleteRequest, HttpServletRequest request) {
         // 校验请求体是否正常
         ThrowUtils.throwIf(deleteRequest == null, ErrorCode.PARAMS_ERROR, "deleteRequest为空");
-        Long deletePictureId = deleteRequest.getId();
+        long deletePictureId = deleteRequest.getId();
         User loginUser = userService.getLoginUser(request);
         pictureService.deletePicture(deletePictureId, loginUser);
         return ResultUtils.success(true);

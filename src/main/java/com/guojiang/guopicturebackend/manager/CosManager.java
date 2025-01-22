@@ -104,15 +104,15 @@ public class CosManager {
         compressRule.setBucket(cosClientConfig.getBucket());
         compressRule.setRule("imageMogr2/format/webp");
         rules.add(compressRule);
-        // 2. 构造缩略图规则并加入规则列表（仅对原图大于 25KB 的增加缩略图，如果原图太小，压缩或缩略反而会使图片变大）
-        if (file.length() > 25 * 1024) {
+        // 2. 构造缩略图规则并加入规则列表（仅对原图大于 180KB 的增加缩略图，如果原图太小，压缩或缩略反而会使图片变大）
+        if (file.length() > 180 * 1024) {
             PicOperations.Rule thumbnailRule = new PicOperations.Rule();
             // 拼接缩略图路径
             String thumbnailKey = FileUtil.mainName(key) + "_thumbnail." + FileUtil.getSuffix(key);
             thumbnailRule.setFileId(thumbnailKey);
             thumbnailRule.setBucket(cosClientConfig.getBucket());
             // 缩放规则：/thumbnail/<Width>x<Height>>（如果大于原图宽或高，则不会处理）
-            thumbnailRule.setRule(String.format("imageMogr2/thumbnail/%sx%s>", 1024, 1024));
+            thumbnailRule.setRule(String.format("imageMogr2/thumbnail/%sx%s>", 768, 768));
             rules.add(thumbnailRule);
         }
         // 构造处理参数

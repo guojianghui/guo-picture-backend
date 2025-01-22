@@ -18,7 +18,7 @@ public class PictureEditRequest implements Serializable {
     /**  
      * id  
      */  
-    private Long id;  
+    private Long id;
   
     /**  
      * 图片名称  

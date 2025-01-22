@@ -121,7 +121,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
                 if(finalSpaceId != null) {
                     boolean updateResult = spaceService.lambdaUpdate()
                             .eq(Space::getId, finalSpaceId)
-                            .setSql("totalSize = totalSize - ", oldPicture.getPicSize())
+                            .setSql("totalSize = totalSize - " + oldPicture.getPicSize())
                             .setSql("totalCount = totalCount - 1")
                             .update();
                     ThrowUtils.throwIf(!updateResult, ErrorCode.OPERATION_ERROR, "空间额度更新失败");
@@ -198,7 +198,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             if(finalSpaceId != null) {
                 boolean updateResult = spaceService.lambdaUpdate()
                         .eq(Space::getId, finalSpaceId)
-                        .setSql("totalSize = totalSize + ", picture.getPicSize())
+                        .setSql("totalSize = totalSize + " + picture.getPicSize())
                         .setSql("totalCount = totalCount + 1")
                         .update();
                 ThrowUtils.throwIf(!updateResult, ErrorCode.OPERATION_ERROR, "空间额度更新失败");
@@ -541,7 +541,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         ThrowUtils.throwIf(pictureId <= 0, ErrorCode.PARAMS_ERROR, "请求参数非法");
         // 校验要删除的数据是否存在
         Picture picture = this.getById(pictureId);
-        ThrowUtils.throwIf(ObjUtil.isNull(picture), ErrorCode.NOT_FOUND_ERROR, "要删除的图片不存在");
+        ThrowUtils.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR, "要删除的图片不存在");
         // 校验权限
         this.checkPictureAuth(picture, loginUser);
         // 开启事务
@@ -555,7 +555,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             if(spaceId != null) {
                 boolean updateResult = spaceService.lambdaUpdate()
                         .eq(Space::getId, spaceId)
-                        .setSql("totalSize = totalSize - ", picture.getPicSize())
+                        .setSql("totalSize = totalSize - " + picture.getPicSize())
                         .setSql("totalCount = totalCount - 1")
                         .update();
                 ThrowUtils.throwIf(!updateResult, ErrorCode.OPERATION_ERROR, "空间额度更新失败");
