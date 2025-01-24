@@ -13,6 +13,7 @@ import com.guojiang.guopicturebackend.manager.CosManager;
 import com.guojiang.guopicturebackend.model.dto.file.UploadPictureResult;
 import com.guojiang.guopicturebackend.model.entity.Picture;
 import com.guojiang.guopicturebackend.service.PictureService;
+import com.guojiang.guopicturebackend.utils.ColorTransformUtils;
 import com.qcloud.cos.model.PutObjectResult;
 import com.qcloud.cos.model.ciModel.persistence.CIObject;
 import com.qcloud.cos.model.ciModel.persistence.ImageInfo;
@@ -148,6 +149,8 @@ public abstract class PictureUploadTemplate {
         ThrowUtils.throwIf(checkPicScaleResult,ErrorCode.PARAMS_ERROR,"图片宽高比非法");
         uploadPictureResult.setPicScale(picScale);
         uploadPictureResult.setPicFormat(imageInfo.getFormat());
+        String standardColor = ColorTransformUtils.getStandardColor(imageInfo.getAve());
+        uploadPictureResult.setPicColor(standardColor);
         return uploadPictureResult;
     }
 
@@ -188,6 +191,8 @@ public abstract class PictureUploadTemplate {
             ThrowUtils.throwIf(checkPicScaleResult,ErrorCode.PARAMS_ERROR,"图片宽高比非法");
             uploadPictureResult.setPicScale(picScale);
             uploadPictureResult.setPicFormat(imageInfo.getFormat());
+            String standardColor = ColorTransformUtils.getStandardColor(imageInfo.getAve());
+            uploadPictureResult.setPicColor(standardColor);
             // 将是否可直接查看原图字段设置为 1，表示真
             uploadPictureResult.setOriginView(1);
             return uploadPictureResult;
@@ -213,6 +218,8 @@ public abstract class PictureUploadTemplate {
         ThrowUtils.throwIf(checkPicScaleResult,ErrorCode.PARAMS_ERROR,"图片宽高比非法");
         uploadPictureResult.setPicScale(picScale);
         uploadPictureResult.setPicFormat(compressedCiObject.getFormat().toUpperCase());
+        String standardColor = ColorTransformUtils.getStandardColor(imageInfo.getAve());
+        uploadPictureResult.setPicColor(standardColor);
         // 将是否可直接查看原图字段设置为 0，表示假
         uploadPictureResult.setOriginView(0);
         return uploadPictureResult;

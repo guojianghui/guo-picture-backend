@@ -11,9 +11,9 @@ import java.util.List;
  */
 @Data  
 public class PictureUpdateRequest implements Serializable {
-    
+
     @TableField(exist = false)
-    private static final long serialVersionUID = -2250382470907779110L;
+    private static final long serialVersionUID = -8647433761734275807L;
   
     /**  
      * id  
@@ -28,7 +28,12 @@ public class PictureUpdateRequest implements Serializable {
     /**  
      * 简介  
      */  
-    private String introduction;  
+    private String introduction;
+
+    /**
+     * 图片主色调
+     */
+    private String picColor;
   
     /**  
      * 分类  

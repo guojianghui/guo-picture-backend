@@ -27,6 +27,7 @@ import com.guojiang.guopicturebackend.model.vo.user.MaskedUserVO;
 import com.guojiang.guopicturebackend.service.PictureService;
 import com.guojiang.guopicturebackend.service.SpaceService;
 import com.guojiang.guopicturebackend.service.UserService;
+import com.guojiang.guopicturebackend.utils.ColorSimilarUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -39,11 +40,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.awt.*;
 import java.io.IOException;
-import java.util.Date;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -175,6 +175,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         picture.setPicHeight(uploadPictureResult.getPicHeight());
         picture.setPicScale(uploadPictureResult.getPicScale());
         picture.setPicFormat(uploadPictureResult.getPicFormat());
+        picture.setPicColor(uploadPictureResult.getPicColor());
         picture.setUserId(loginUser.getId());
         // 如果批量创建图片设置了分类和标签，则补充
         if (StrUtil.isNotBlank(pictureUploadRequest.getCategory())) {
@@ -258,13 +259,6 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
                     .like("tags", searchText)
             );
         }
-        if (StrUtil.isNotBlank(picFormat)) {
-            // 需要拼接查询条件  
-            queryWrapper.and(qw -> qw.like("picFormat", picFormat)
-                    .or()
-                    .like("picFormat", picFormat.toLowerCase())
-            );
-        }
         queryWrapper.eq(ObjUtil.isNotEmpty(id), "id", id);
         queryWrapper.eq(ObjUtil.isNotEmpty(userId), "userId", userId);
         queryWrapper.eq(ObjUtil.isNotEmpty(spaceId), "spaceId", spaceId);
@@ -277,6 +271,12 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         queryWrapper.eq(ObjUtil.isNotEmpty(picWidth), "picWidth", picWidth);
         queryWrapper.eq(ObjUtil.isNotEmpty(picHeight), "picHeight", picHeight);
         queryWrapper.eq(ObjUtil.isNotEmpty(picSize), "picSize", picSize);
+        if (StrUtil.isNotBlank(picFormat)) {
+            queryWrapper.eq("picFormat", picFormat);
+            // 同时校验小写格式
+            String lowerCase = picFormat.toLowerCase();
+            queryWrapper.eq("picFormat", lowerCase);
+        }
         queryWrapper.eq(ObjUtil.isNotEmpty(reviewStatus), "reviewStatus", reviewStatus);
         queryWrapper.eq(ObjUtil.isNotEmpty(reviewerId), "reviewerId", reviewerId);
         // 大于等于（ge）开始编辑时间
@@ -634,6 +634,96 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             // 非公共空间的图片，仅仅空间管理者可以修改
             ThrowUtils.throwIf(!pictureUserId.equals(loginUserId)
                     , ErrorCode.NO_AUTH_ERROR, "无权操作图片");
+        }
+    }
+
+    /**
+     * 主色调搜索相似图片
+     *
+     * @param spaceId
+     * @param picColor
+     * @param loginUser
+     * @return
+     */
+    @Override
+    public List<PictureVO> searchPictureByColor(Long spaceId, String picColor, User loginUser) {
+        // 1. 校验参数
+        ThrowUtils.throwIf(StrUtil.isBlank(picColor) || spaceId <= 0
+                , ErrorCode.PARAMS_ERROR, "参数非法");
+        // 2. 校验空间权限
+        // 未登录不能请求他人空间数据
+        ThrowUtils.throwIf(loginUser == null && spaceId != null, ErrorCode.NO_AUTH_ERROR, "无权限");
+        // 当前登录用户不是请求空间数据的空间管理员，同样驳回
+        if (spaceId != null) {
+            Space space = spaceService.getById(spaceId);
+            ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限");
+        }
+        // 3. 查询该空间下的所有图片（必须有主色调，没有主色调的图片直接过滤）
+        // 判断是否是查询公共空间
+        if (spaceId != null) {
+            List<Picture> pictureList = this.lambdaQuery()
+                    .eq(Picture::getSpaceId, spaceId)
+                    // 过滤没有主色调的图片
+                    .isNotNull(Picture::getPicColor)
+                    .list();
+            // 该空间没有有主色调字段的图片，直接返回空图片列表
+            if (CollUtil.isEmpty(pictureList)) {
+                return new ArrayList<>();
+            }
+            // 如果有，则将颜色字符串转换为主色调
+            Color targetColor = Color.decode(picColor);
+            // 4. 计算相似度并排序
+            List<Picture> sortedPictureList = pictureList.stream()
+                    // sorted 默认值从小到大排序
+                    .sorted(Comparator.comparingDouble(picture -> {
+                        String hexColor = picture.getPicColor();
+                        // 主色调为空字符串，默认排序到最好
+                        if (StrUtil.isBlank(hexColor)) {
+                            return -Double.MAX_VALUE;
+                        }
+                        Color pictureColor = Color.decode(hexColor);
+                        // 计算，越大越相似
+                        return -ColorSimilarUtils.calculateSimilarity(targetColor, pictureColor);
+                    }))
+                    // 取前18个
+                    .limit(18)
+                    .collect(Collectors.toList());
+            // 5. 返回结果
+            return sortedPictureList.stream()
+                    .map(Picture::objToVo)
+                    .collect(Collectors.toList());
+        } else {
+            // 公共图库查询相似度
+            List<Picture> pictureList = this.lambdaQuery()
+                    // 过滤没有主色调的图片
+                    .isNotNull(Picture::getPicColor)
+                    .list();
+            // 该空间没有有主色调字段的图片，直接返回空图片列表
+            if (CollUtil.isEmpty(pictureList)) {
+                return new ArrayList<>();
+            }
+            // 如果有，则将颜色字符串转换为主色调
+            Color targetColor = Color.decode(picColor);
+            // 4. 计算相似度并排序
+            List<Picture> sortedPictureList = pictureList.stream()
+                    // sorted 默认值从小到大排序
+                    .sorted(Comparator.comparingDouble(picture -> {
+                        String hexColor = picture.getPicColor();
+                        // 主色调为空字符串，默认排序到最好
+                        if (StrUtil.isBlank(hexColor)) {
+                            return -Double.MAX_VALUE;
+                        }
+                        Color pictureColor = Color.decode(hexColor);
+                        // 计算，越大越相似
+                        return -ColorSimilarUtils.calculateSimilarity(targetColor, pictureColor);
+                    }))
+                    // 取前18个
+                    .limit(18)
+                    .collect(Collectors.toList());
+            // 5. 返回结果
+            return sortedPictureList.stream()
+                    .map(Picture::objToVo)
+                    .collect(Collectors.toList());
         }
     }
 }

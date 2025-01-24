@@ -1,6 +1,7 @@
 package com.guojiang.guopicturebackend.controller;
 
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
@@ -9,6 +10,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.guojiang.guopicturebackend.annotation.AuthCheck;
+import com.guojiang.guopicturebackend.api.imagesearch.ImageSearchApiFacade;
+import com.guojiang.guopicturebackend.api.imagesearch.model.ImageSearchResult;
 import com.guojiang.guopicturebackend.common.BaseResponse;
 import com.guojiang.guopicturebackend.common.DeleteRequest;
 import com.guojiang.guopicturebackend.common.ResultUtils;
@@ -332,7 +335,10 @@ public class PictureController {
         long editPictureId = pictureEditRequest.getId();
         // 编辑请求体是否正常
         ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR, "pictureEditRequest为空");
-        ThrowUtils.throwIf(pictureEditRequest.getTags().size() > 6, ErrorCode.PARAMS_ERROR, "标签数量至多6个，请适当减少");
+        // 如果请求编辑的标签不为空，判断大小是否超过6
+        if(CollUtil.isNotEmpty(pictureEditRequest.getTags())) {
+            ThrowUtils.throwIf(pictureEditRequest.getTags().size() > 6, ErrorCode.PARAMS_ERROR, "标签数量至多6个，请适当减少");
+        }
         User loginUser = userService.getLoginUser(request);
         pictureService.editPicture(pictureEditRequest, loginUser);
         return ResultUtils.success(true);
@@ -394,5 +400,41 @@ public class PictureController {
         User loginUser = userService.getLoginUser(request);
         pictureService.doPictureReview(pictureReviewRequest, loginUser);
         return ResultUtils.success(true);
+    }
+
+    /**
+     * 果酱识图
+     *
+     * @param searchPictureByPictureRequest
+     * @return
+     */
+    @PostMapping("/search/picture")
+    public BaseResponse<List<ImageSearchResult>> searchPictureByPicture(@RequestBody SearchPictureByPictureRequest searchPictureByPictureRequest) {
+        ThrowUtils.throwIf(searchPictureByPictureRequest == null
+                , ErrorCode.PARAMS_ERROR, "searchPictureByPictureRequest为空");
+        Long pictureId = searchPictureByPictureRequest.getPictureId();
+        ThrowUtils.throwIf(pictureId == null || pictureId <= 0, ErrorCode.PARAMS_ERROR, "原图参数非法");
+        Picture picture = pictureService.getById(pictureId);
+        ThrowUtils.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR, "原图不存在");
+        List<ImageSearchResult> imageSearchResultList = ImageSearchApiFacade.searchImage(picture.getOriginUrl());
+        return ResultUtils.success(imageSearchResultList);
+    }
+
+    /**
+     * 主色调搜索相似图片
+     *
+     * @param searchPictureByColorRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/search/color")
+    public BaseResponse<List<PictureVO>> searchPictureByColor(@RequestBody SearchPictureByColorRequest searchPictureByColorRequest
+            , HttpServletRequest request) {
+        ThrowUtils.throwIf(searchPictureByColorRequest == null
+                , ErrorCode.PARAMS_ERROR, "searchPictureByPictureRequest为空");
+        User loginUser = userService.getLoginUser(request);
+        List<PictureVO> pictureVOList = pictureService.searchPictureByColor(searchPictureByColorRequest.getSpaceId()
+                , searchPictureByColorRequest.getPicColor(), loginUser);
+        return ResultUtils.success(pictureVOList);
     }
 }

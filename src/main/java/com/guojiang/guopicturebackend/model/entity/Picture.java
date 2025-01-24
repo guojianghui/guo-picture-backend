@@ -17,10 +17,9 @@ import java.util.Date;
 @TableName(value = "picture")
 @Data
 public class Picture implements Serializable {
-
-
+    
     @TableField(exist = false)
-    private static final long serialVersionUID = -3673473963917589609L;
+    private static final long serialVersionUID = 649319408496100578L;
 
     /**
      * id
@@ -92,6 +91,11 @@ public class Picture implements Serializable {
      * 图片格式
      */
     private String picFormat;
+
+    /**
+     * 图片主色调
+     */
+    private String picColor;
 
     /**
      * 创建用户 id

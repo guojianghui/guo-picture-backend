@@ -11,6 +11,7 @@ import io.swagger.models.auth.In;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 
 /**
  * @author 过江辉
@@ -121,4 +122,14 @@ public interface PictureService extends IService<Picture> {
      * @param loginUser
      */
     void checkPictureAuth(Picture picture, User loginUser);
+
+    /**
+     * 主色调搜索相似图片
+     *
+     * @param spaceId
+     * @param picColor
+     * @param loginUser
+     * @return
+     */
+    List<PictureVO> searchPictureByColor(Long spaceId, String picColor, User loginUser);
 }

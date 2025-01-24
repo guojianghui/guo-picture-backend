@@ -12,7 +12,7 @@ import java.io.Serializable;
 public class UploadPictureResult implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = 2527346670038656191L;
+    private static final long serialVersionUID = -8979997737884072260L;
 
     /**
      * 原图 url
@@ -63,4 +63,9 @@ public class UploadPictureResult implements Serializable {
      * 图片格式
      */
     private String picFormat;
+
+    /**
+     * 图片主色调
+     */
+    private String picColor;
 }

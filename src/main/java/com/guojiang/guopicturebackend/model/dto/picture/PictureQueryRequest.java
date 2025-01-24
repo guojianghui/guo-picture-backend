@@ -17,7 +17,7 @@ import java.util.List;
 public class PictureQueryRequest extends PageRequest implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = 6985534300168497587L;
+    private static final long serialVersionUID = 4962894366625228065L;
 
     /**
      * id
@@ -68,6 +68,11 @@ public class PictureQueryRequest extends PageRequest implements Serializable {
      * 图片格式
      */
     private String picFormat;
+
+    /**
+     * 图片主色调
+     */
+    private String picColor;
 
     /**
      * 搜索词（图片名、图片简介、图片分类、图片标签模糊匹配）
