@@ -17,7 +17,7 @@ import java.util.List;
 public class PictureQueryRequest extends PageRequest implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = -5748318863139216110L;
+    private static final long serialVersionUID = 6985534300168497587L;
 
     /**
      * id
@@ -85,8 +85,21 @@ public class PictureQueryRequest extends PageRequest implements Serializable {
     private Long spaceId;
 
     /**
+     * 开始编辑时间
+     */
+    @TableField(exist = false)
+    private Date startEditTime;
+
+    /**
+     * 结束编辑时间
+     */
+    @TableField(exist = false)
+    private Date endEditTime;
+
+    /**
      * 是否只查询公共图片的数据
      */
+    @TableField(exist = false)
     private boolean nullSpaceId;
 
     /**

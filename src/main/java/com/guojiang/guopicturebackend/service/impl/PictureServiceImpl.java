@@ -70,7 +70,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
     @Resource
     private CosManager cosManager;
-    
+
     @Resource
     private TransactionTemplate transactionTemplate;
 
@@ -118,7 +118,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
                 this.clearCosPictureFile(oldPicture);
                 // 这里不需要删除数据库的数据，因为后面会根据是更新还是上传新数据覆盖之前的数据库数据
                 // 再删除旧图片占有的空间额度
-                if(finalSpaceId != null) {
+                if (finalSpaceId != null) {
                     boolean updateResult = spaceService.lambdaUpdate()
                             .eq(Space::getId, finalSpaceId)
                             .setSql("totalSize = totalSize - " + oldPicture.getPicSize())
@@ -159,9 +159,13 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         picture.setUrl(uploadPictureResult.getUrl());
         picture.setThumbnailUrl(uploadPictureResult.getThumbnailUrl());
         picture.setOriginUrl(uploadPictureResult.getOriginUrl());
+        // 补充空间Id
         picture.setSpaceId(spaceId);
+        // 原图是否可直接查看
+        picture.setOriginView(uploadPictureResult.getOriginView());
         String picName = uploadPictureResult.getPicName();
-        // 如果图片上传请求体中传递了图片名称，则默认选择，这样可以提供批量上传图片时，管理员自由定义图片名称的功能
+        // 如果图片上传请求体中传递了图片名称，则默认选择
+        // 这样保证了批量上传图片，管理员定义图片名称的灵活性
         if (pictureUploadRequest != null && StrUtil.isNotBlank(pictureUploadRequest.getPicName())) {
             picName = pictureUploadRequest.getPicName();
         }
@@ -195,7 +199,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             boolean uploadResult = this.saveOrUpdate(picture);
             // 插入失败了，不需要更新空间额度
             ThrowUtils.throwIf(!uploadResult, ErrorCode.OPERATION_ERROR, "图片上传失败");
-            if(finalSpaceId != null) {
+            if (finalSpaceId != null) {
                 boolean updateResult = spaceService.lambdaUpdate()
                         .eq(Space::getId, finalSpaceId)
                         .setSql("totalSize = totalSize + " + picture.getPicSize())
@@ -235,6 +239,8 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         Long userId = pictureQueryRequest.getUserId();
         Long spaceId = pictureQueryRequest.getSpaceId();
         boolean nullSpaceId = pictureQueryRequest.isNullSpaceId();
+        Date startEditTime = pictureQueryRequest.getStartEditTime();
+        Date endEditTime = pictureQueryRequest.getEndEditTime();
         Integer reviewStatus = pictureQueryRequest.getReviewStatus();
         String reviewMessage = pictureQueryRequest.getReviewMessage();
         Long reviewerId = pictureQueryRequest.getReviewerId();
@@ -252,21 +258,31 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
                     .like("tags", searchText)
             );
         }
+        if (StrUtil.isNotBlank(picFormat)) {
+            // 需要拼接查询条件  
+            queryWrapper.and(qw -> qw.like("picFormat", picFormat)
+                    .or()
+                    .like("picFormat", picFormat.toLowerCase())
+            );
+        }
         queryWrapper.eq(ObjUtil.isNotEmpty(id), "id", id);
         queryWrapper.eq(ObjUtil.isNotEmpty(userId), "userId", userId);
         queryWrapper.eq(ObjUtil.isNotEmpty(spaceId), "spaceId", spaceId);
         queryWrapper.isNull(nullSpaceId, "spaceId");
         queryWrapper.like(StrUtil.isNotBlank(name), "name", name);
         queryWrapper.like(StrUtil.isNotBlank(introduction), "introduction", introduction);
-        queryWrapper.like(StrUtil.isNotBlank(picFormat), "picFormat", picFormat);
         queryWrapper.like(StrUtil.isNotBlank(category), "category", category);
         queryWrapper.like(StrUtil.isNotBlank(reviewMessage), "reviewMessage", reviewMessage);
+        queryWrapper.like(ObjUtil.isNotEmpty(picScale), "picScale", picScale);
         queryWrapper.eq(ObjUtil.isNotEmpty(picWidth), "picWidth", picWidth);
         queryWrapper.eq(ObjUtil.isNotEmpty(picHeight), "picHeight", picHeight);
         queryWrapper.eq(ObjUtil.isNotEmpty(picSize), "picSize", picSize);
-        queryWrapper.eq(ObjUtil.isNotEmpty(picScale), "picScale", picScale);
         queryWrapper.eq(ObjUtil.isNotEmpty(reviewStatus), "reviewStatus", reviewStatus);
         queryWrapper.eq(ObjUtil.isNotEmpty(reviewerId), "reviewerId", reviewerId);
+        // 大于等于（ge）开始编辑时间
+        queryWrapper.ge(ObjUtil.isNotEmpty(startEditTime), "createTime", startEditTime);
+        // 小于（lt）结束编辑时间
+        queryWrapper.lt(ObjUtil.isNotEmpty(endEditTime), "createTime", endEditTime);
         // JSON 数组查询  
         if (CollUtil.isNotEmpty(tags)) {
             for (String tag : tags) {
@@ -347,18 +363,18 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         String pictureName = picture.getName();
         String introduction = picture.getIntroduction();
         // 修改数据时，id不能为空
-        ThrowUtils.throwIf(ObjUtil.isNull(id), ErrorCode.PARAMS_ERROR, "图片id不能为空");
+        ThrowUtils.throwIf(ObjUtil.isNull(id), ErrorCode.PARAMS_ERROR, "图片Id不能为空");
         // 如果有图片名，图片名不能过长
         if (StrUtil.isNotBlank(pictureName)) {
-            ThrowUtils.throwIf(pictureName.length() > 12, ErrorCode.PARAMS_ERROR, "图片名不能超过12个字符");
+            ThrowUtils.throwIf(pictureName.length() > 18, ErrorCode.PARAMS_ERROR, "图片名至多 18 个字符，请适当缩短");
         }
         // 如果传递了url（url不为空），则校验
         if (StrUtil.isNotBlank(url)) {
-            ThrowUtils.throwIf(url.length() > 1024, ErrorCode.PARAMS_ERROR, "图片url无效");
+            ThrowUtils.throwIf(url.length() > 1024, ErrorCode.PARAMS_ERROR, "图片网址无效");
         }
         // 如果有图片introduction，简介不能超过80个字符
         if (StrUtil.isNotBlank(introduction)) {
-            ThrowUtils.throwIf(introduction.length() > 80, ErrorCode.PARAMS_ERROR, "图片简介过长");
+            ThrowUtils.throwIf(introduction.length() > 80, ErrorCode.PARAMS_ERROR, "图片简介至多 80 个字符，请适当缩短");
         }
     }
 
@@ -552,7 +568,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             // 再操作数据库删除图片
             boolean deleteResult = this.removeById(pictureId);
             ThrowUtils.throwIf(!deleteResult, ErrorCode.OPERATION_ERROR, "删除失败，系统错误");
-            if(spaceId != null) {
+            if (spaceId != null) {
                 boolean updateResult = spaceService.lambdaUpdate()
                         .eq(Space::getId, spaceId)
                         .setSql("totalSize = totalSize - " + picture.getPicSize())

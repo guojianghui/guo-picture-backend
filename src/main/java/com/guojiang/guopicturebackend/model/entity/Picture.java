@@ -20,13 +20,23 @@ public class Picture implements Serializable {
 
 
     @TableField(exist = false)
-    private static final long serialVersionUID = -6140812149243726543L;
+    private static final long serialVersionUID = -3673473963917589609L;
 
     /**
      * id
      */
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
+
+    /**
+     * 原图 url
+     */
+    private String originUrl;
+
+    /**
+     * 原图是否可直接查看: (0-false; 1-true)
+     */
+    private Integer originView;
 
     /**
      * 图片 url
@@ -92,11 +102,6 @@ public class Picture implements Serializable {
      * 空间 id
      */
     private Long spaceId;
-    
-    /**
-     * 原图 url
-     */
-    private String originUrl;
 
     /**
      * 审核状态：0-待审核; 1-通过; 2-拒绝

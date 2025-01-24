@@ -20,6 +20,7 @@ import com.guojiang.guopicturebackend.model.entity.Picture;
 import com.guojiang.guopicturebackend.model.entity.Space;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.enums.PictureReviewStatusEnum;
+import com.guojiang.guopicturebackend.model.vo.picture.PictureFormatVO;
 import com.guojiang.guopicturebackend.model.vo.picture.PictureTagCategoryVO;
 import com.guojiang.guopicturebackend.model.vo.picture.PictureVO;
 import com.guojiang.guopicturebackend.service.PictureService;
@@ -198,7 +199,7 @@ public class PictureController {
         ThrowUtils.throwIf(loginUser == null, ErrorCode.OPERATION_ERROR, "请先登录");
         Long loginUserId = loginUser.getId();
         Picture picture = pictureService.getById(id);
-        ThrowUtils.throwIf(picture == null,ErrorCode.NOT_FOUND_ERROR,"图片已经被删除");
+        ThrowUtils.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR, "图片已经被删除");
         // 空间权限校验
         Long spaceId = picture.getSpaceId();
         if (spaceId != null) {
@@ -331,13 +332,14 @@ public class PictureController {
         long editPictureId = pictureEditRequest.getId();
         // 编辑请求体是否正常
         ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR, "pictureEditRequest为空");
+        ThrowUtils.throwIf(pictureEditRequest.getTags().size() > 6, ErrorCode.PARAMS_ERROR, "标签数量至多6个，请适当减少");
         User loginUser = userService.getLoginUser(request);
         pictureService.editPicture(pictureEditRequest, loginUser);
         return ResultUtils.success(true);
     }
 
     /**
-     * 获取常见的图片标签、分类列表（主页展示）
+     * 获取常见的图片标签、分类列表
      *
      * @return
      */
@@ -364,6 +366,19 @@ public class PictureController {
         pictureTagCategoryVO.setTagList(tagList);
         pictureTagCategoryVO.setCategoryList(categoryList);
         return ResultUtils.success(pictureTagCategoryVO);
+    }
+
+    /**
+     * 获取图片格式列表
+     *
+     * @return
+     */
+    @GetMapping("/format")
+    public BaseResponse<PictureFormatVO> listPictureFormat() {
+        PictureFormatVO pictureFormatVO = new PictureFormatVO();
+        List<String> formatList = Arrays.asList("JPG", "PNG", "WEBP", "JPEG", "BMP");
+        pictureFormatVO.setFormatList(formatList);
+        return ResultUtils.success(pictureFormatVO);
     }
 
     /**
