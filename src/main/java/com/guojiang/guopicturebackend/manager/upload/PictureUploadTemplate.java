@@ -146,7 +146,7 @@ public abstract class PictureUploadTemplate {
         uploadPictureResult.setPicWidth(picWidth);
         uploadPictureResult.setPicHeight(picHeight);
         boolean checkPicScaleResult = checkPicScale(picScale, uploadPictureResult);
-        ThrowUtils.throwIf(checkPicScaleResult,ErrorCode.PARAMS_ERROR,"图片宽高比非法");
+        ThrowUtils.throwIf(checkPicScaleResult, ErrorCode.PARAMS_ERROR, "图片宽高比非法");
         uploadPictureResult.setPicScale(picScale);
         uploadPictureResult.setPicFormat(imageInfo.getFormat());
         String standardColor = ColorTransformUtils.getStandardColor(imageInfo.getAve());
@@ -188,7 +188,7 @@ public abstract class PictureUploadTemplate {
             uploadPictureResult.setPicWidth(picWidth);
             uploadPictureResult.setPicHeight(picHeight);
             boolean checkPicScaleResult = checkPicScale(picScale, uploadPictureResult);
-            ThrowUtils.throwIf(checkPicScaleResult,ErrorCode.PARAMS_ERROR,"图片宽高比非法");
+            ThrowUtils.throwIf(checkPicScaleResult, ErrorCode.PARAMS_ERROR, "图片宽高比非法");
             uploadPictureResult.setPicScale(picScale);
             uploadPictureResult.setPicFormat(imageInfo.getFormat());
             String standardColor = ColorTransformUtils.getStandardColor(imageInfo.getAve());
@@ -215,7 +215,7 @@ public abstract class PictureUploadTemplate {
         uploadPictureResult.setPicWidth(picWidth);
         uploadPictureResult.setPicHeight(picHeight);
         boolean checkPicScaleResult = checkPicScale(picScale, uploadPictureResult);
-        ThrowUtils.throwIf(checkPicScaleResult,ErrorCode.PARAMS_ERROR,"图片宽高比非法");
+        ThrowUtils.throwIf(checkPicScaleResult, ErrorCode.PARAMS_ERROR, "图片宽高比非法");
         uploadPictureResult.setPicScale(picScale);
         uploadPictureResult.setPicFormat(compressedCiObject.getFormat().toUpperCase());
         String standardColor = ColorTransformUtils.getStandardColor(imageInfo.getAve());
@@ -273,7 +273,6 @@ public abstract class PictureUploadTemplate {
      */
     public void deleteTempFile(File file) {
         if (file != null) {
-
             boolean deleteResult = file.delete();
             if (!deleteResult) {
                 log.error("file delete error, filepath = {}", file.getAbsolutePath());

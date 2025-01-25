@@ -17,13 +17,19 @@ public class ColorTransformUtils {
         // 将剩余部分解析为十六进制数
         int colorInt = Integer.parseInt(colorValue, 16);
         // 转成 6 位十六进制字符串
-        String hexColor = String.format("%06x", colorInt);
-        // 返回标准 #RRGGBB 格式
+        String hexColor = String.format("0x%06x", colorInt);
+        // 返回格式："0x" + "6位十六进制" 
         return hexColor;
     }
 
+    public static String getTargetColorString(String targetColor) {
+        // 去掉搜索参数前缀，补充"0x"
+        return targetColor.startsWith("#") ? "0x" + targetColor.substring(1) : "0x" + targetColor;
+    }
+
     public static void main(String[] args) {
-        String str = "0x080e0";
-        System.out.println(getStandardColor(str));
+        String str = "#512da7";
+//        System.out.println(getStandardColor(str));
+        System.out.println(getTargetColorString(str));
     }
 }

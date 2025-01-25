@@ -46,6 +46,8 @@ import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static com.guojiang.guopicturebackend.utils.ColorTransformUtils.getTargetColorString;
+
 /**
  * @author 过江辉
  * @description 针对表【picture(图片)】的数据库操作Service实现
@@ -648,8 +650,10 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     @Override
     public List<PictureVO> searchPictureByColor(Long spaceId, String picColor, User loginUser) {
         // 1. 校验参数
-        ThrowUtils.throwIf(StrUtil.isBlank(picColor) || spaceId <= 0
-                , ErrorCode.PARAMS_ERROR, "参数非法");
+        ThrowUtils.throwIf(StrUtil.isBlank(picColor), ErrorCode.PARAMS_ERROR, "参数非法");
+        if (spaceId != null) {
+            ThrowUtils.throwIf(spaceId <= 0, ErrorCode.PARAMS_ERROR, "参数非法");
+        }
         // 2. 校验空间权限
         // 未登录不能请求他人空间数据
         ThrowUtils.throwIf(loginUser == null && spaceId != null, ErrorCode.NO_AUTH_ERROR, "无权限");
@@ -666,21 +670,32 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
                     // 过滤没有主色调的图片
                     .isNotNull(Picture::getPicColor)
                     .list();
+            // 使用迭代器遍历集合，剔除picColor为空字符串的元素
+            Iterator<Picture> iterator = pictureList.iterator();
+            while (iterator.hasNext()) {
+                Picture picture = iterator.next();
+                if (StrUtil.isBlank(picture.getPicColor())) {
+                    iterator.remove();
+                }
+            }
             // 该空间没有有主色调字段的图片，直接返回空图片列表
             if (CollUtil.isEmpty(pictureList)) {
                 return new ArrayList<>();
             }
             // 如果有，则将颜色字符串转换为主色调
-            Color targetColor = Color.decode(picColor);
+            Color targetColor = Color.decode(getTargetColorString(picColor));
             // 4. 计算相似度并排序
             List<Picture> sortedPictureList = pictureList.stream()
+                    // 过滤掉颜色相似度小于 0.65 的图片
+                    .filter(picture -> {
+                        String hexColor = picture.getPicColor();
+                        Color pictureColor = Color.decode(hexColor);
+                        double similarity = ColorSimilarUtils.calculateSimilarity(targetColor, pictureColor);
+                        return similarity >= 0.65;
+                    })
                     // sorted 默认值从小到大排序
                     .sorted(Comparator.comparingDouble(picture -> {
                         String hexColor = picture.getPicColor();
-                        // 主色调为空字符串，默认排序到最好
-                        if (StrUtil.isBlank(hexColor)) {
-                            return -Double.MAX_VALUE;
-                        }
                         Color pictureColor = Color.decode(hexColor);
                         // 计算，越大越相似
                         return -ColorSimilarUtils.calculateSimilarity(targetColor, pictureColor);
@@ -696,23 +711,35 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             // 公共图库查询相似度
             List<Picture> pictureList = this.lambdaQuery()
                     // 过滤没有主色调的图片
+                    .isNull(Picture::getSpaceId)
                     .isNotNull(Picture::getPicColor)
                     .list();
+            // 使用迭代器遍历集合，剔除picColor为空字符串的元素
+            Iterator<Picture> iterator = pictureList.iterator();
+            while (iterator.hasNext()) {
+                Picture picture = iterator.next();
+                if (StrUtil.isBlank(picture.getPicColor())) {
+                    iterator.remove();
+                }
+            }
             // 该空间没有有主色调字段的图片，直接返回空图片列表
             if (CollUtil.isEmpty(pictureList)) {
                 return new ArrayList<>();
             }
             // 如果有，则将颜色字符串转换为主色调
-            Color targetColor = Color.decode(picColor);
+            Color targetColor = Color.decode(getTargetColorString(picColor));
             // 4. 计算相似度并排序
             List<Picture> sortedPictureList = pictureList.stream()
-                    // sorted 默认值从小到大排序
+                    // 过滤掉颜色相似度小于 0.65 的图片
+                    .filter(picture -> {
+                        String hexColor = picture.getPicColor();
+                        Color pictureColor = Color.decode(hexColor);
+                        double similarity = ColorSimilarUtils.calculateSimilarity(targetColor, pictureColor);
+                        return similarity >= 0.65;
+                    })
+                    // sorted 默认从小到大排序
                     .sorted(Comparator.comparingDouble(picture -> {
                         String hexColor = picture.getPicColor();
-                        // 主色调为空字符串，默认排序到最好
-                        if (StrUtil.isBlank(hexColor)) {
-                            return -Double.MAX_VALUE;
-                        }
                         Color pictureColor = Color.decode(hexColor);
                         // 计算，越大越相似
                         return -ColorSimilarUtils.calculateSimilarity(targetColor, pictureColor);
@@ -725,6 +752,21 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
                     .map(Picture::objToVo)
                     .collect(Collectors.toList());
         }
+    }
+
+    /**
+     * 去掉前端传来的颜色参数的前缀，只保留后六位数
+     *
+     * @param colorStr
+     * @return
+     */
+    private String parseColorString(String colorStr) {
+        // 去掉 # 前缀
+        if (colorStr.startsWith("#")) {
+            colorStr = colorStr.substring(1);
+        }
+        // 加上一个 0x
+        return colorStr;
     }
 }
 
