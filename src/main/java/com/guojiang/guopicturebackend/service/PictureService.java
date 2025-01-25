@@ -132,4 +132,14 @@ public interface PictureService extends IService<Picture> {
      * @return
      */
     List<PictureVO> searchPictureByColor(Long spaceId, String picColor, User loginUser);
+
+    /**
+     * 主色调搜索相似图片（管理员使用）
+     *
+     * @param spaceId
+     * @param picColor
+     * @param loginUser
+     * @return
+     */
+    List<Picture> searchPictureForAdminByColor(Long spaceId, String picColor, User loginUser);
 }

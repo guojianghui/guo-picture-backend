@@ -336,7 +336,7 @@ public class PictureController {
         // 编辑请求体是否正常
         ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR, "pictureEditRequest为空");
         // 如果请求编辑的标签不为空，判断大小是否超过6
-        if(CollUtil.isNotEmpty(pictureEditRequest.getTags())) {
+        if (CollUtil.isNotEmpty(pictureEditRequest.getTags())) {
             ThrowUtils.throwIf(pictureEditRequest.getTags().size() > 6, ErrorCode.PARAMS_ERROR, "标签数量至多6个，请适当减少");
         }
         User loginUser = userService.getLoginUser(request);
@@ -436,5 +436,24 @@ public class PictureController {
         List<PictureVO> pictureVOList = pictureService.searchPictureByColor(searchPictureByColorRequest.getSpaceId()
                 , searchPictureByColorRequest.getPicColor(), loginUser);
         return ResultUtils.success(pictureVOList);
+    }
+
+    /**
+     * 主色调搜索相似图片（管理员使用）
+     *
+     * @param searchPictureByColorRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/search/admin_color")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<List<Picture>> searchPictureForAdminByColor(@RequestBody SearchPictureByColorRequest searchPictureByColorRequest
+            , HttpServletRequest request) {
+        ThrowUtils.throwIf(searchPictureByColorRequest == null
+                , ErrorCode.PARAMS_ERROR, "searchPictureByPictureRequest为空");
+        User loginUser = userService.getLoginUser(request);
+        List<Picture> pictureList = pictureService.searchPictureForAdminByColor(searchPictureByColorRequest.getSpaceId()
+                , searchPictureByColorRequest.getPicColor(), loginUser);
+        return ResultUtils.success(pictureList);
     }
 }
