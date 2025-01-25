@@ -23,7 +23,7 @@ public class ColorTransformUtils {
     }
 
     public static void main(String[] args) {
-        String str = "0x000";
+        String str = "0x080e0";
         System.out.println(getStandardColor(str));
     }
 }
