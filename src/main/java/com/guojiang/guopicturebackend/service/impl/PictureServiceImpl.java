@@ -588,9 +588,15 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         Long editPictureId = pictureEditRequest.getId();
         // 编辑请求体是否正常
         ThrowUtils.throwIf(editPictureId <= 0, ErrorCode.PARAMS_ERROR, "请求参数非法");
+        // 未登录不能编辑
+        ThrowUtils.throwIf(loginUser == null, ErrorCode.NO_AUTH_ERROR, "无权限，请先登录");
         // 判断要编辑的图片是否存在
         Picture editPicture = this.getById(editPictureId);
-        ThrowUtils.throwIf(ObjUtil.isNull(editPicture), ErrorCode.NOT_FOUND_ERROR, "要编辑的图片不存在");
+        ThrowUtils.throwIf(editPicture == null, ErrorCode.NOT_FOUND_ERROR, "要编辑的图片不存在");
+        if (editPicture.getSpaceId() != null) {
+            ThrowUtils.throwIf(!loginUser.getId().equals(editPicture.getUserId())
+                    , ErrorCode.NO_AUTH_ERROR, "无权限");
+        }
         // 在此处将实体类和 DTO 进行转换  
         Picture picture = new Picture();
         BeanUtils.copyProperties(pictureEditRequest, picture);
@@ -862,6 +868,103 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
                     .collect(Collectors.toList());
             // 5. 返回结果
             return sortedPictureList;
+        }
+    }
+
+    /**
+     * 批量编辑图片
+     *
+     * @param pictureEditByBatchRequest
+     * @param loginUser
+     */
+    @Override
+    public void editPictureByBatch(PictureEditByBatchRequest pictureEditByBatchRequest, User loginUser) {
+        // 1. 校验参数
+        List<Long> pictureIdList = pictureEditByBatchRequest.getPictureIdList();
+        Long spaceId = pictureEditByBatchRequest.getSpaceId();
+        String category = pictureEditByBatchRequest.getCategory();
+        List<String> tags = pictureEditByBatchRequest.getTags();
+        ThrowUtils.throwIf(CollUtil.isEmpty(pictureIdList), ErrorCode.PARAMS_ERROR, "参数无效");
+        ThrowUtils.throwIf(loginUser == null, ErrorCode.NO_AUTH_ERROR, "请先登录");
+        // 2. 校验空间权限
+        if (spaceId != null) {
+            Space space = spaceService.getById(spaceId);
+            ThrowUtils.throwIf(space == null, ErrorCode.PARAMS_ERROR, "要操作的空间不存在");
+            ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权操作该空间");
+            // 3. 查询指定图片（仅选择需要的字段）
+            List<Picture> pictureList = this.lambdaQuery()
+                    .select(Picture::getId, Picture::getSpaceId, Picture::getUserId)
+                    .eq(Picture::getSpaceId, spaceId)
+                    .in(Picture::getId, pictureIdList)
+                    .list();
+            if (CollUtil.isEmpty(pictureList)) {
+                return;
+            }
+            // 4. 更新分类和标签
+            pictureList.forEach(picture -> {
+                if (StrUtil.isNotBlank(category)) {
+                    picture.setCategory(category);
+                }
+                if (CollUtil.isNotEmpty(tags)) {
+                    picture.setTags(JSONUtil.toJsonStr(tags));
+                }
+            });
+            // 批量重命名
+            String nameRule = pictureEditByBatchRequest.getNameRule();
+            fillPictureWithNameRule(pictureList, nameRule);
+            // 5. 更新数据库
+            boolean updateBatchResult = this.updateBatchById(pictureList);
+            ThrowUtils.throwIf(!updateBatchResult, ErrorCode.OPERATION_ERROR, "系统错误，请稍候重试");
+        }
+        // 3. 查询指定图片（仅选择需要的字段）
+        List<Picture> pictureList = this.lambdaQuery()
+                .select(Picture::getId, Picture::getSpaceId, Picture::getUserId)
+                .eq(Picture::getSpaceId, spaceId)
+                .in(Picture::getId, pictureIdList)
+                .list();
+        if (CollUtil.isEmpty(pictureList)) {
+            return;
+        }
+        // 对公共空间的图片操作，要校验当前登录用户对每张图片的编辑权限
+        for (Picture picture : pictureList) {
+            ThrowUtils.throwIf(!picture.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "选中图片中，存在无权限操作的图片");
+        }
+        // 4. 更新分类和标签
+        pictureList.forEach(picture -> {
+            if (StrUtil.isNotBlank(category)) {
+                picture.setCategory(category);
+            }
+            if (CollUtil.isNotEmpty(tags)) {
+                picture.setTags(JSONUtil.toJsonStr(tags));
+            }
+        });
+        // 批量重命名
+        String nameRule = pictureEditByBatchRequest.getNameRule();
+        fillPictureWithNameRule(pictureList, nameRule);
+        // 5. 更新数据库
+        boolean updateBatchResult = this.updateBatchById(pictureList);
+        ThrowUtils.throwIf(!updateBatchResult, ErrorCode.OPERATION_ERROR, "系统错误，请稍候重试");
+    }
+
+    /**
+     * nameRule 格式：图片{序号}
+     *
+     * @param pictureList
+     * @param nameRule
+     */
+    private void fillPictureWithNameRule(List<Picture> pictureList, String nameRule) {
+        if (StrUtil.isBlank(nameRule) || CollUtil.isEmpty(pictureList)) {
+            return;
+        }
+        long count = 1;
+        try {
+            for (Picture picture : pictureList) {
+                String pictureName = nameRule.replaceAll("\\{序号}", String.valueOf(count++));
+                picture.setName(pictureName);
+            }
+        } catch (Exception e) {
+            log.error("名称解析错误", e);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "图片命名规则解析异常，请稍候重试");
         }
     }
 

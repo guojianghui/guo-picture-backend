@@ -324,7 +324,7 @@ public class PictureController {
     }
 
     /**
-     * 编辑图片（公共图库：图片创建者/管理员；非公共图库：图库管理者）
+     * 编辑图片（公共图库：图片创建者/管理员；非公共空间：空间管理者）
      *
      * @param pictureEditRequest
      * @param request
@@ -341,6 +341,26 @@ public class PictureController {
         }
         User loginUser = userService.getLoginUser(request);
         pictureService.editPicture(pictureEditRequest, loginUser);
+        return ResultUtils.success(true);
+    }
+
+    /**
+     * 批量编辑图片命名规则、分类和标签（公共图库：图片创建者/管理员；非公共图库：图库管理者）
+     *
+     * @param pictureEditByBatchRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/edit/batch")
+    public BaseResponse<Boolean> editPictureByBatch(@RequestBody PictureEditByBatchRequest pictureEditByBatchRequest, HttpServletRequest request) {
+        // 编辑请求体是否正常
+        ThrowUtils.throwIf(pictureEditByBatchRequest == null, ErrorCode.PARAMS_ERROR, "pictureEditRequest为空");
+        // 如果请求编辑的标签不为空，判断大小是否超过6
+        if (CollUtil.isNotEmpty(pictureEditByBatchRequest.getTags())) {
+            ThrowUtils.throwIf(pictureEditByBatchRequest.getTags().size() > 6, ErrorCode.PARAMS_ERROR, "标签数量至多6个，请适当减少");
+        }
+        User loginUser = userService.getLoginUser(request);
+        pictureService.editPictureByBatch(pictureEditByBatchRequest, loginUser);
         return ResultUtils.success(true);
     }
 

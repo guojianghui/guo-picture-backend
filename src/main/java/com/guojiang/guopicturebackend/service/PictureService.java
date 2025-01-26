@@ -142,4 +142,12 @@ public interface PictureService extends IService<Picture> {
      * @return
      */
     List<Picture> searchPictureForAdminByColor(Long spaceId, String picColor, User loginUser);
+
+    /**
+     * 批量编辑图片
+     *
+     * @param pictureEditByBatchRequest
+     * @param loginUser
+     */
+    void editPictureByBatch(PictureEditByBatchRequest pictureEditByBatchRequest, User loginUser);
 }
