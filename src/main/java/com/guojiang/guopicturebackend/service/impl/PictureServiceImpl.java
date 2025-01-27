@@ -7,6 +7,9 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.guojiang.guopicturebackend.api.aliyunai.AliYunAiApi;
+import com.guojiang.guopicturebackend.api.aliyunai.model.CreateOutPaintingTaskRequest;
+import com.guojiang.guopicturebackend.api.aliyunai.model.CreateOutPaintingTaskResponse;
 import com.guojiang.guopicturebackend.exception.BusinessException;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
@@ -75,6 +78,9 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
     @Resource
     private TransactionTemplate transactionTemplate;
+
+    @Resource
+    private AliYunAiApi aliYunAiApi;
 
     /**
      * 上传/编辑图片（公共图库）
@@ -390,17 +396,17 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     public void doPictureReview(PictureReviewRequest pictureReviewRequest, User loginUser) {
         Long reviewPictureId = pictureReviewRequest.getId();
         Integer reviewStatus = pictureReviewRequest.getReviewStatus();
-        String reviewMessage = pictureReviewRequest.getReviewMessage();
         PictureReviewStatusEnum reviewStatusEnum = PictureReviewStatusEnum.getEnumByValue(reviewStatus);
+        Picture reviewPicture = this.getById(reviewPictureId);
+        // 私有空间图片无权审核，也不需要审核，直接省去后面的校验
+        ThrowUtils.throwIf(reviewPicture.getSpaceId() != null, ErrorCode.NO_AUTH_ERROR, "私有空间图片无权审核");
         // 1. 校验参数
-        ThrowUtils.throwIf(pictureReviewRequest == null, ErrorCode.PARAMS_ERROR, "pictureReviewRequest为空");
-
+        ThrowUtils.throwIf(pictureReviewRequest == null, ErrorCode.PARAMS_ERROR, "图片审核请求为空");
         ThrowUtils.throwIf(reviewPictureId == null || reviewStatusEnum == null, ErrorCode.PARAMS_ERROR, "审核图片请求体参数有误");
         // 审核操作中 不能把已经通过的图片设置为待审核
         ThrowUtils.throwIf(PictureReviewStatusEnum.REVIEWING.equals(reviewStatus), ErrorCode.PARAMS_ERROR, "已过审图片不能设置为待审核");
         ThrowUtils.throwIf(loginUser == null, ErrorCode.NO_AUTH_ERROR, "请先登录");
         // 2. 判断图片是否存在
-        Picture reviewPicture = this.getById(reviewPictureId);
         ThrowUtils.throwIf(reviewPicture == null, ErrorCode.NOT_FOUND_ERROR, "要审核的图片不存在");
         // 3. 审核状态是否重复
         ThrowUtils.throwIf(reviewPicture.getReviewStatus() == reviewStatus
@@ -635,11 +641,11 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         Long loginUserId = loginUser.getId();
         Long pictureUserId = picture.getUserId();
         if (spaceId == null) {
-            // 表示图片是公共图库的图片，仅图片创建者和管理员可以修改
+            // 表示图片是公共图库的图片，仅图片创建者和管理员可以操作
             ThrowUtils.throwIf(!(pictureUserId.equals(loginUserId) || userService.isAdmin(loginUser))
                     , ErrorCode.NO_AUTH_ERROR, "无权操作图片");
         } else {
-            // 非公共空间的图片，仅仅空间管理者可以修改
+            // 非公共空间的图片，仅仅空间管理员可以操作
             ThrowUtils.throwIf(!pictureUserId.equals(loginUserId)
                     , ErrorCode.NO_AUTH_ERROR, "无权操作图片");
         }
@@ -944,6 +950,43 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 5. 更新数据库
         boolean updateBatchResult = this.updateBatchById(pictureList);
         ThrowUtils.throwIf(!updateBatchResult, ErrorCode.OPERATION_ERROR, "系统错误，请稍候重试");
+    }
+
+    /**
+     * 创建扩图任务
+     *
+     * @param createPictureOutPaintingTaskRequest
+     * @param loginUser
+     * @return
+     */
+    @Override
+    public CreateOutPaintingTaskResponse createPictureOutPaintingTask(CreatePictureOutPaintingTaskRequest createPictureOutPaintingTaskRequest, User loginUser) {
+        // 1. 校验参数，获取图片信息
+        Long pictureId = createPictureOutPaintingTaskRequest.getPictureId();
+        Picture picture = Optional.ofNullable(this.getById(pictureId))
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND_ERROR, "要扩图的图片不存在"));
+        ThrowUtils.throwIf(pictureId == null || pictureId <= 0 || picture == null
+                , ErrorCode.NOT_FOUND_ERROR, "要扩图的图片不存在");
+        // 校验分辨率
+        Integer picWidth = picture.getPicWidth();
+        Integer picHeight = picture.getPicHeight();
+        ThrowUtils.throwIf(picWidth < 512 || picWidth > 4096 || picHeight < 512 || picHeight > 4096
+                , ErrorCode.NOT_FOUND_ERROR, "该图片分辨率不支持 AI 扩图，支持范围：[512像素，4096像素]");
+        // 校验格式
+        String picFormat = picture.getPicFormat();
+        ThrowUtils.throwIf(!(picFormat.equals("JPG") || picFormat.equals("JPEG") 
+                        || picFormat.equals("PNG") || picFormat.equals("WEBP") || picFormat.equals("webp"))
+                , ErrorCode.NOT_FOUND_ERROR, "该图片格式不支持 AI 扩图，支持格式：[JPG、JPEG、PNG、HEIF、WEBP]");
+        // 2. 校验权限
+        checkPictureAuth(picture, loginUser);
+        // 3. 创建扩图任务
+        CreateOutPaintingTaskRequest createOutPaintingTaskRequest = new CreateOutPaintingTaskRequest();
+        CreateOutPaintingTaskRequest.Input input = new CreateOutPaintingTaskRequest.Input();
+        input.setImageUrl(picture.getUrl());
+        createOutPaintingTaskRequest.setInput(input);
+        createOutPaintingTaskRequest.setParameters(createPictureOutPaintingTaskRequest.getParameters());
+        // 4. 发送请求
+        return aliYunAiApi.createOutPaintingTask(createOutPaintingTaskRequest);
     }
 
     /**

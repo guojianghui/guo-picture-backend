@@ -10,6 +10,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.guojiang.guopicturebackend.annotation.AuthCheck;
+import com.guojiang.guopicturebackend.api.aliyunai.AliYunAiApi;
+import com.guojiang.guopicturebackend.api.aliyunai.model.CreateOutPaintingTaskRequest;
+import com.guojiang.guopicturebackend.api.aliyunai.model.CreateOutPaintingTaskResponse;
+import com.guojiang.guopicturebackend.api.aliyunai.model.GetOutPaintingTaskResponse;
 import com.guojiang.guopicturebackend.api.imagesearch.ImageSearchApiFacade;
 import com.guojiang.guopicturebackend.api.imagesearch.model.ImageSearchResult;
 import com.guojiang.guopicturebackend.common.BaseResponse;
@@ -60,6 +64,9 @@ public class PictureController {
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
+
+    @Resource
+    private AliYunAiApi aliYunAiApi;
 
     /**
      * 本地缓存 Caffeine
@@ -475,5 +482,37 @@ public class PictureController {
         List<Picture> pictureList = pictureService.searchPictureForAdminByColor(searchPictureByColorRequest.getSpaceId()
                 , searchPictureByColorRequest.getPicColor(), loginUser);
         return ResultUtils.success(pictureList);
+    }
+
+    /**
+     * 创建 AI 扩图任务
+     *
+     * @param createPictureOutPaintingTaskRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/out_painting/create_task")
+    public BaseResponse<CreateOutPaintingTaskResponse> createPictureOutPaintingTask(@RequestBody CreatePictureOutPaintingTaskRequest createPictureOutPaintingTaskRequest
+            , HttpServletRequest request) {
+        ThrowUtils.throwIf(createPictureOutPaintingTaskRequest == null
+                        || createPictureOutPaintingTaskRequest.getPictureId() == null
+                        || createPictureOutPaintingTaskRequest.getPictureId() <= 0
+                , ErrorCode.PARAMS_ERROR, "扩图任务请求参数无效");
+        User loginUser = userService.getLoginUser(request);
+        CreateOutPaintingTaskResponse createOutPaintingTaskResponse = pictureService.createPictureOutPaintingTask(createPictureOutPaintingTaskRequest, loginUser);
+        return ResultUtils.success(createOutPaintingTaskResponse);
+    }
+
+    /**
+     * 查询 AI 扩图任务
+     *
+     * @param taskId
+     * @return
+     */
+    @GetMapping("/out_painting/get_task")
+    public BaseResponse<GetOutPaintingTaskResponse> getPictureOutPaintingTask(String taskId) {
+        ThrowUtils.throwIf(StrUtil.isBlank(taskId), ErrorCode.PARAMS_ERROR, "查询扩图任务结果请求参数为空");
+        GetOutPaintingTaskResponse task = aliYunAiApi.getOutPaintingTask(taskId);
+        return ResultUtils.success(task);
     }
 }
