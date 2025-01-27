@@ -242,6 +242,13 @@ public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
             return Optional.ofNullable(newSpaceId).orElse(-1L);
         }
     }
+
+    @Override
+    public void checkSpaceAuth(Space space, User loginUser) {
+        // 仅本人或管理员可编辑
+        ThrowUtils.throwIf(!(space.getUserId().equals(loginUser.getId()) || userService.isAdmin(loginUser))
+                , ErrorCode.NO_AUTH_ERROR, "无权操作空间");
+    }
 }
 
 
