@@ -456,7 +456,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 管理员才能使用
         ThrowUtils.throwIf(!UserRoleEnum.ADMIN.getValue().equals(loginUser.getUserRole()), ErrorCode.NO_AUTH_ERROR, "无权限");
         // 常规参数校验
-        ThrowUtils.throwIf(pictureUploadByBatchRequest == null, ErrorCode.PARAMS_ERROR, "pictureUploadByBatchRequest为空");
+        ThrowUtils.throwIf(pictureUploadByBatchRequest == null, ErrorCode.PARAMS_ERROR, "pictureUploadByBatchRequest 为空");
         String searchText = pictureUploadByBatchRequest.getSearchText();
         Integer count = pictureUploadByBatchRequest.getCount();
         if (ObjUtil.isEmpty(count)) {

@@ -222,7 +222,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     @Override
     public QueryWrapper<User> getQueryWrapper(UserQueryRequest userQueryRequest) {
-        ThrowUtils.throwIf(userQueryRequest == null, ErrorCode.PARAMS_ERROR, "userQueryRequest为空");
+        ThrowUtils.throwIf(userQueryRequest == null, ErrorCode.PARAMS_ERROR, "userQueryRequest 为空");
         // 取出查询的属性
         Long id = userQueryRequest.getId();
         String userName = userQueryRequest.getUserName();

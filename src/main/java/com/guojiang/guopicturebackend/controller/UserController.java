@@ -38,7 +38,7 @@ public class UserController {
      */
     @PostMapping("/register")
     public BaseResponse<Long> userRegister(@RequestBody UserRegisterRequest userRegisterRequest) {
-        ThrowUtils.throwIf(userRegisterRequest == null, ErrorCode.PARAMS_ERROR, "userRegisterRequest为空");
+        ThrowUtils.throwIf(userRegisterRequest == null, ErrorCode.PARAMS_ERROR, "userRegisterRequest 为空");
         String userAccount = userRegisterRequest.getUserAccount();
         String userPassword = userRegisterRequest.getUserPassword();
         String checkPassword = userRegisterRequest.getCheckPassword();
@@ -54,7 +54,7 @@ public class UserController {
      */
     @PostMapping("/login")
     public BaseResponse<LoginMaskedUserVO> userLogin(@RequestBody UserLoginRequest userLoginRequest, HttpServletRequest request) {
-        ThrowUtils.throwIf(userLoginRequest == null, ErrorCode.PARAMS_ERROR, "userLoginRequest为空");
+        ThrowUtils.throwIf(userLoginRequest == null, ErrorCode.PARAMS_ERROR, "userLoginRequest 为空");
         String userAccount = userLoginRequest.getUserAccount();
         String userPassword = userLoginRequest.getUserPassword();
         LoginMaskedUserVO loginMaskedUserVO = userService.userLogin(userAccount, userPassword, request);
@@ -96,7 +96,7 @@ public class UserController {
     @PostMapping("/add")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Long> addUser(@RequestBody UserAddRequest userAddRequest) {
-        ThrowUtils.throwIf(userAddRequest == null, ErrorCode.PARAMS_ERROR, "userAddRequest为空");
+        ThrowUtils.throwIf(userAddRequest == null, ErrorCode.PARAMS_ERROR, "userAddRequest 为空");
         User user = new User();
         BeanUtils.copyProperties(userAddRequest, user);
         // 设置默认密码
@@ -146,7 +146,7 @@ public class UserController {
     @PostMapping("/delete")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Boolean> deleteUser(@RequestBody DeleteRequest deleteRequest) {
-        ThrowUtils.throwIf(deleteRequest == null || deleteRequest.getId() <= 0, ErrorCode.PARAMS_ERROR, "deleteRequest为空");
+        ThrowUtils.throwIf(deleteRequest == null || deleteRequest.getId() <= 0, ErrorCode.PARAMS_ERROR, "deleteRequest 为空");
         boolean removeResult = userService.removeById(deleteRequest.getId());
         return ResultUtils.success(removeResult);
     }
@@ -160,7 +160,7 @@ public class UserController {
     @PostMapping("/update")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Boolean> updateUser(@RequestBody UserUpdateRequest userUpdateRequest) {
-        ThrowUtils.throwIf(userUpdateRequest == null, ErrorCode.PARAMS_ERROR, "userUpdateRequest为空");
+        ThrowUtils.throwIf(userUpdateRequest == null, ErrorCode.PARAMS_ERROR, "userUpdateRequest 为空");
         User user = new User();
         BeanUtils.copyProperties(userUpdateRequest, user);
         boolean updateResult = userService.updateById(user);
@@ -177,7 +177,7 @@ public class UserController {
     @PostMapping("/list/page/vo")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Page<MaskedUserVO>> listMaskedUserVOByPage(@RequestBody UserQueryRequest userQueryRequest) {
-        ThrowUtils.throwIf(userQueryRequest == null, ErrorCode.PARAMS_ERROR, "userQueryRequest为空");
+        ThrowUtils.throwIf(userQueryRequest == null, ErrorCode.PARAMS_ERROR, "userQueryRequest 为空");
         long current = userQueryRequest.getCurrent();
         long pageSize = userQueryRequest.getPageSize();
         Page<User> userPage = userService.page(new Page<>(current, pageSize)

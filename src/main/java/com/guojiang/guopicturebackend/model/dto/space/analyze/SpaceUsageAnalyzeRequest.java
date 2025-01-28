@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 空间资源使用清空分析请求体
+ * 空间资源使用情况分析请求体
  */
 @EqualsAndHashCode(callSuper = true)
 @Data

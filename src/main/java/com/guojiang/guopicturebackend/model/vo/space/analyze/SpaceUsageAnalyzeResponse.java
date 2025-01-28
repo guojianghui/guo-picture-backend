@@ -5,6 +5,9 @@ import lombok.Data;
 
 import java.io.Serializable;
 
+/**
+ * 空间资源使用情况分析响应类
+ */
 @Data
 public class SpaceUsageAnalyzeResponse implements Serializable {
 

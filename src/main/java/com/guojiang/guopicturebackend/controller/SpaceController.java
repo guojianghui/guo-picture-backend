@@ -60,7 +60,7 @@ public class SpaceController {
      */
     @PostMapping("/add")
     public BaseResponse<Long> addSpace(@RequestBody SpaceAddRequest spaceAddRequest, HttpServletRequest request) {
-        ThrowUtils.throwIf(spaceAddRequest == null, ErrorCode.PARAMS_ERROR, "spaceAddRequest为空");
+        ThrowUtils.throwIf(spaceAddRequest == null, ErrorCode.PARAMS_ERROR, "spaceAddRequest 为空");
         User loginUser = userService.getLoginUser(request);
         long newSpaceId = spaceService.addSpace(spaceAddRequest, loginUser);
         return ResultUtils.success(newSpaceId);
@@ -77,7 +77,7 @@ public class SpaceController {
     public BaseResponse<Boolean> deleteSpace(@RequestBody DeleteRequest deleteRequest, HttpServletRequest request) {
         Long deleteSpaceId = deleteRequest.getId();
         // 校验请求体是否正常
-        ThrowUtils.throwIf(deleteRequest == null || deleteSpaceId <= 0, ErrorCode.PARAMS_ERROR, "deleteRequest为空");
+        ThrowUtils.throwIf(deleteRequest == null || deleteSpaceId <= 0, ErrorCode.PARAMS_ERROR, "deleteRequest 为空");
         User loginUser = userService.getLoginUser(request);
         // 校验要删除的数据是否存在
         Space deleteSpace = spaceService.getById(deleteSpaceId);

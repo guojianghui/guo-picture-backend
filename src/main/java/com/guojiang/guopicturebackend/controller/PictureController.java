@@ -11,7 +11,6 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.guojiang.guopicturebackend.annotation.AuthCheck;
 import com.guojiang.guopicturebackend.api.aliyunai.AliYunAiApi;
-import com.guojiang.guopicturebackend.api.aliyunai.model.CreateOutPaintingTaskRequest;
 import com.guojiang.guopicturebackend.api.aliyunai.model.CreateOutPaintingTaskResponse;
 import com.guojiang.guopicturebackend.api.aliyunai.model.GetOutPaintingTaskResponse;
 import com.guojiang.guopicturebackend.api.imagesearch.ImageSearchApiFacade;
@@ -137,7 +136,7 @@ public class PictureController {
     @PostMapping("/delete")
     public BaseResponse<Boolean> deletePicture(@RequestBody DeleteRequest deleteRequest, HttpServletRequest request) {
         // 校验请求体是否正常
-        ThrowUtils.throwIf(deleteRequest == null, ErrorCode.PARAMS_ERROR, "deleteRequest为空");
+        ThrowUtils.throwIf(deleteRequest == null, ErrorCode.PARAMS_ERROR, "deleteRequest 为空");
         long deletePictureId = deleteRequest.getId();
         User loginUser = userService.getLoginUser(request);
         pictureService.deletePicture(deletePictureId, loginUser);
@@ -341,7 +340,7 @@ public class PictureController {
     public BaseResponse<Boolean> editPicture(@RequestBody PictureEditRequest pictureEditRequest, HttpServletRequest request) {
         long editPictureId = pictureEditRequest.getId();
         // 编辑请求体是否正常
-        ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR, "pictureEditRequest为空");
+        ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR, "pictureEditRequest 为空");
         // 如果请求编辑的标签不为空，判断大小是否超过6
         if (CollUtil.isNotEmpty(pictureEditRequest.getTags())) {
             ThrowUtils.throwIf(pictureEditRequest.getTags().size() > 6, ErrorCode.PARAMS_ERROR, "标签数量至多6个，请适当减少");
@@ -361,7 +360,7 @@ public class PictureController {
     @PostMapping("/edit/batch")
     public BaseResponse<Boolean> editPictureByBatch(@RequestBody PictureEditByBatchRequest pictureEditByBatchRequest, HttpServletRequest request) {
         // 编辑请求体是否正常
-        ThrowUtils.throwIf(pictureEditByBatchRequest == null, ErrorCode.PARAMS_ERROR, "pictureEditRequest为空");
+        ThrowUtils.throwIf(pictureEditByBatchRequest == null, ErrorCode.PARAMS_ERROR, "pictureEditRequest 为空");
         // 如果请求编辑的标签不为空，判断大小是否超过6
         if (CollUtil.isNotEmpty(pictureEditByBatchRequest.getTags())) {
             ThrowUtils.throwIf(pictureEditByBatchRequest.getTags().size() > 6, ErrorCode.PARAMS_ERROR, "标签数量至多6个，请适当减少");
@@ -438,7 +437,7 @@ public class PictureController {
     @PostMapping("/search/picture")
     public BaseResponse<List<ImageSearchResult>> searchPictureByPicture(@RequestBody SearchPictureByPictureRequest searchPictureByPictureRequest) {
         ThrowUtils.throwIf(searchPictureByPictureRequest == null
-                , ErrorCode.PARAMS_ERROR, "searchPictureByPictureRequest为空");
+                , ErrorCode.PARAMS_ERROR, "searchPictureByPictureRequest 为空");
         Long pictureId = searchPictureByPictureRequest.getPictureId();
         ThrowUtils.throwIf(pictureId == null || pictureId <= 0, ErrorCode.PARAMS_ERROR, "原图参数非法");
         Picture picture = pictureService.getById(pictureId);
@@ -458,7 +457,7 @@ public class PictureController {
     public BaseResponse<List<PictureVO>> searchPictureByColor(@RequestBody SearchPictureByColorRequest searchPictureByColorRequest
             , HttpServletRequest request) {
         ThrowUtils.throwIf(searchPictureByColorRequest == null
-                , ErrorCode.PARAMS_ERROR, "searchPictureByPictureRequest为空");
+                , ErrorCode.PARAMS_ERROR, "searchPictureByPictureRequest 为空");
         User loginUser = userService.getLoginUser(request);
         List<PictureVO> pictureVOList = pictureService.searchPictureByColor(searchPictureByColorRequest.getSpaceId()
                 , searchPictureByColorRequest.getPicColor(), loginUser);
@@ -477,7 +476,7 @@ public class PictureController {
     public BaseResponse<List<Picture>> searchPictureForAdminByColor(@RequestBody SearchPictureByColorRequest searchPictureByColorRequest
             , HttpServletRequest request) {
         ThrowUtils.throwIf(searchPictureByColorRequest == null
-                , ErrorCode.PARAMS_ERROR, "searchPictureByPictureRequest为空");
+                , ErrorCode.PARAMS_ERROR, "searchPictureByPictureRequest 为空");
         User loginUser = userService.getLoginUser(request);
         List<Picture> pictureList = pictureService.searchPictureForAdminByColor(searchPictureByColorRequest.getSpaceId()
                 , searchPictureByColorRequest.getPicColor(), loginUser);
