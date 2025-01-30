@@ -46,6 +46,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 @Slf4j
 @RestController
@@ -339,10 +340,24 @@ public class PictureController {
     @PostMapping("/edit")
     public BaseResponse<Boolean> editPicture(@RequestBody PictureEditRequest pictureEditRequest, HttpServletRequest request) {
         long editPictureId = pictureEditRequest.getId();
-        // 编辑请求体是否正常
+        // 校验参数合法性
         ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR, "pictureEditRequest 为空");
+        // 定义正则表达式，只允许汉字和英文字母
+        Pattern pattern = Pattern.compile("^[a-zA-Z\\u4e00-\\u9fa5]+$");
+        // 校验分类
+        String category = pictureEditRequest.getCategory();
+        ThrowUtils.throwIf(category != null && StrUtil.isNotBlank(category) && !pattern.matcher(category).matches()
+                , ErrorCode.PARAMS_ERROR, "分类只能包含汉字和英文字母");
+        List<String> tags = pictureEditRequest.getTags();
+        // 校验标签
+        if (tags != null || CollUtil.isNotEmpty(tags)) {
+            for (String tag : tags) {
+                ThrowUtils.throwIf(tag != null && StrUtil.isNotBlank(tag) && !pattern.matcher(tag).matches()
+                        , ErrorCode.PARAMS_ERROR, "标签只能包含汉字和英文字母");
+            }
+        }
         // 如果请求编辑的标签不为空，判断大小是否超过6
-        if (CollUtil.isNotEmpty(pictureEditRequest.getTags())) {
+        if (tags != null || CollUtil.isNotEmpty(tags)) {
             ThrowUtils.throwIf(pictureEditRequest.getTags().size() > 6, ErrorCode.PARAMS_ERROR, "标签数量至多6个，请适当减少");
         }
         User loginUser = userService.getLoginUser(request);

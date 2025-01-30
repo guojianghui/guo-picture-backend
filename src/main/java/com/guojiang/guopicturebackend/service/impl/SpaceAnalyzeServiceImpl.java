@@ -3,6 +3,7 @@ package com.guojiang.guopicturebackend.service.impl;
 
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -122,8 +123,11 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
                 .stream()
                 .map(result -> {
                     String category = (String) result.get("category");
-                    Long count = (Long) result.get("count");
-                    Long totalSize = (Long) result.get("totalSize");
+                    if (category == null || StrUtil.isBlank(category)) {
+                        category = "无分类";
+                    }
+                    Long count = ((Number) result.get("count")).longValue();
+                    Long totalSize = ((Number) result.get("totalSize")).longValue();
                     return new SpaceCategoryAnalyzeResponse(category, count, totalSize);
                 }).collect(Collectors.toList());
     }
@@ -188,16 +192,46 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
                 .collect(Collectors.toList());
         // 定义图片大小分组范围
         LinkedHashMap<String, Long> sizeRangeMap = new LinkedHashMap<>();
-        sizeRangeMap.put("< 100 KB", picSizeObjList.stream().filter(size -> size < 100 * 1024).count());
-        sizeRangeMap.put("100 KB - 300 KB", picSizeObjList.stream().filter(size -> size >= 100 * 1024 && size < 300 * 1024).count());
-        sizeRangeMap.put("300KB - 600KB", picSizeObjList.stream().filter(size -> size >= 300 * 1024 && size < 600 * 1024).count());
-        sizeRangeMap.put("600 KB - 1 MB", picSizeObjList.stream().filter(size -> size >= 600 * 1024 && size < 1 * 1024 * 1024).count());
-        sizeRangeMap.put("1 MB - 2 MB", picSizeObjList.stream().filter(size -> size >= 1 * 1024 * 1024 && size < 2 * 1024 * 1024).count());
-        sizeRangeMap.put("2 MB - 4 MB", picSizeObjList.stream().filter(size -> size >= 2 * 1024 * 1024 && size < 4 * 1024 * 1024).count());
-        sizeRangeMap.put("4 MB - 8 MB", picSizeObjList.stream().filter(size -> size >= 4 * 1024 * 1024 && size < 8 * 1024 * 1024).count());
-        sizeRangeMap.put("8 MB - 12 MB", picSizeObjList.stream().filter(size -> size >= 8 * 1024 * 1024 && size < 12 * 1024 * 1024).count());
-        sizeRangeMap.put("12 MB - 16 MB", picSizeObjList.stream().filter(size -> size >= 12 * 1024 * 1024 && size < 16 * 1024 * 1024).count());
-        sizeRangeMap.put("16 MB - 20 MB", picSizeObjList.stream().filter(size -> size >= 16 * 1024 * 1024 && size <= 20 * 1024 * 1024).count());
+        long count = picSizeObjList.stream().filter(size -> size < 100 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("< 100 KB", count);
+        }
+        count = picSizeObjList.stream().filter(size -> size >= 100 * 1024 && size < 300 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("100 KB - 300 KB", count);
+        }
+        count = picSizeObjList.stream().filter(size -> size >= 300 * 1024 && size < 600 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("300KB - 600KB", count);
+        }
+        count = picSizeObjList.stream().filter(size -> size >= 600 * 1024 && size < 1 * 1024 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("600 KB - 1 MB", count);
+        }
+        count = picSizeObjList.stream().filter(size -> size >= 1 * 1024 * 1024 && size < 2 * 1024 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("1 MB - 2 MB", count);
+        }
+        count = picSizeObjList.stream().filter(size -> size >= 2 * 1024 * 1024 && size < 4 * 1024 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("2 MB - 4 MB", count);
+        }
+        count = picSizeObjList.stream().filter(size -> size >= 4 * 1024 * 1024 && size < 8 * 1024 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("4 MB - 8 MB", count);
+        }
+        count = picSizeObjList.stream().filter(size -> size >= 8 * 1024 * 1024 && size < 12 * 1024 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("8 MB - 12 MB", count);
+        }
+        count = picSizeObjList.stream().filter(size -> size >= 12 * 1024 * 1024 && size < 16 * 1024 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("12 MB - 16 MB", count);
+        }
+        count = picSizeObjList.stream().filter(size -> size >= 16 * 1024 * 1024 && size <= 20 * 1024 * 1024).count();
+        if (count > 0) {
+            sizeRangeMap.put("16 MB - 20 MB", count);
+        }
         // 转换为响应对象
         return sizeRangeMap.entrySet().stream()
                 .map(entry -> new SpaceSizeAnalyzeResponse(entry.getKey(), entry.getValue()))
@@ -219,9 +253,15 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
         QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
         // 补充查询字段
         fillAnalyzeQueryRequest(spaceUserAnalyzeRequest, queryWrapper);
-        // 如果是查询单个用户，补充用户ID查询
+        // 如果是查询单个用户，校验成功后，补充用户ID查询
         Long userId = spaceUserAnalyzeRequest.getUserId();
-        queryWrapper.eq(userId != null && userId > 0, "userId", loginUser.getId());
+        // 用户可以为空，不查询单个用户，但是输入不能非法
+        if(userId != null) {
+            ThrowUtils.throwIf(userId <= 0 , ErrorCode.PARAMS_ERROR, "输入的用户ID非法");
+            User user = userService.getById(userId);
+            ThrowUtils.throwIf(user == null, ErrorCode.NOT_FOUND_ERROR, "该用户不存在");
+        }
+        queryWrapper.eq(userId != null && userId > 0, "userId", userId);
         // 补充时间分析维度：每日、每周、每月、每年
         String timeDimension = spaceUserAnalyzeRequest.getTimeDimension();
         switch (timeDimension) {
@@ -247,8 +287,19 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
         return queryResult
                 .stream()
                 .map(result -> {
-                    String period = (String) result.get("period");
-                    Long count = (Long) result.get("count");
+                    String period;
+                    if (result.get("period") == null) {
+                        period = "未知时段";
+                    } else {
+                        period = result.get("period").toString();
+                    }
+                    Long count;
+                    if (result.get("count") == null) {
+                        long flag = 0;
+                        count = flag;
+                    } else {
+                        count = ((Number) result.get("count")).longValue();
+                    }
                     return new SpaceUserAnalyzeResponse(period, count);
                 })
                 .collect(Collectors.toList());
@@ -266,7 +317,7 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
         QueryWrapper<Space> queryWrapper = new QueryWrapper<>();
         queryWrapper.select("id", "spaceName", "userId", "totalSize")
                 .orderByDesc("totalSize") // 降序排序
-                .last("limit" + spaceRankAnalyzeRequest.getTopN()); // 取前 N 名
+                .last("limit " + spaceRankAnalyzeRequest.getTopN()); // 取前 N 名
         // 查询封装结果
         return spaceService.list(queryWrapper);
     }

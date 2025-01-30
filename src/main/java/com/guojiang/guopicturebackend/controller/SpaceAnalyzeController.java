@@ -32,12 +32,6 @@ public class SpaceAnalyzeController {
     private UserService userService;
 
     @Resource
-    private PictureService pictureService;
-
-    @Resource
-    private SpaceService spaceService;
-
-    @Resource
     private SpaceAnalyzeService spaceAnalyzeService;
 
     /**
