@@ -17,7 +17,7 @@ import java.util.Date;
 @TableName(value = "picture")
 @Data
 public class Picture implements Serializable {
-    
+
     @TableField(exist = false)
     private static final long serialVersionUID = 649319408496100578L;
 

@@ -9,6 +9,7 @@ import com.guojiang.guopicturebackend.constant.UserConstant;
 import com.guojiang.guopicturebackend.exception.BusinessException;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
+import com.guojiang.guopicturebackend.manager.auth.StpKit;
 import com.guojiang.guopicturebackend.model.dto.user.UserQueryRequest;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.enums.UserRoleEnum;
@@ -132,6 +133,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         }
         // 4. 保存用户登录态
         request.getSession().setAttribute(UserConstant.USER_LOGIN_STATE, loginUser);
+        // 同时要记录用户登录态到 Sa-Token，便于空间鉴权的时候使用
+        StpKit.SPACE.login(loginUser.getId());
+        StpKit.SPACE.getSession().set(UserConstant.USER_LOGIN_STATE, loginUser);
         return this.getLoginMaskedUserVO(loginUser);
     }
 

@@ -1,0 +1,37 @@
+package com.guojiang.guopicturebackend.manager.auth.model;
+
+import com.baomidou.mybatisplus.annotation.TableField;
+import lombok.Data;
+
+import java.io.Serializable;
+import java.util.List;
+
+/**
+ * 空间成员角色
+ */
+@Data
+public class SpaceUserRole implements Serializable {
+
+    @TableField(exist = false)
+    private static final long serialVersionUID = 382290847484100981L;
+
+    /**
+     * 角色键
+     */
+    private String key;
+
+    /**
+     * 角色名称
+     */
+    private String name;
+
+    /**
+     * 权限键列表
+     */
+    private List<String> permissions;
+
+    /**
+     * 角色描述
+     */
+    private String description;
+}

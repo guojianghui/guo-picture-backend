@@ -12,7 +12,7 @@ import java.io.Serializable;
 public class SpaceAddRequest implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = 4238873138890431117L;
+    private static final long serialVersionUID = 5606095536872661928L;
 
     /**
      * 空间名称
@@ -23,4 +23,9 @@ public class SpaceAddRequest implements Serializable {
      * 空间级别：0-普通用户版 1-会员版 2-超级会员版
      */
     private Integer spaceLevel;
+
+    /**
+     * 空间类型：0-私有 1-团队
+     */
+    private Integer spaceType;
 }

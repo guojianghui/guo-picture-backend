@@ -15,7 +15,7 @@ import java.io.Serializable;
 public class SpaceQueryRequest extends PageRequest implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = -3900436408466021566L;
+    private static final long serialVersionUID = -259204874169087522L;
 
     /**
      * id
@@ -36,4 +36,9 @@ public class SpaceQueryRequest extends PageRequest implements Serializable {
      * 空间级别：0-普通用户版 1-会员版 2-超级会员版
      */
     private Integer spaceLevel;
+
+    /**
+     * 空间类型：0-私有 1-团队
+     */
+    private Integer spaceType;
 }

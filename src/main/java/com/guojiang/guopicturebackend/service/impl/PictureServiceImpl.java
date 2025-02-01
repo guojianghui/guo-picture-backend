@@ -100,8 +100,9 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         if (spaceId != null) {
             Space space = spaceService.getById(spaceId);
             ThrowUtils.throwIf(space == null, ErrorCode.NO_AUTH_ERROR, "图片要上传的空间不存在，快去创建空间吧");
-            // 如果空间存在，仅允许空间管理员上传
-            ThrowUtils.throwIf(!loginUser.getId().equals(space.getUserId()), ErrorCode.NO_AUTH_ERROR, "无权上传图片到此空间");
+            // 已经改为使用统一的权限校验
+//            // 如果空间存在，仅允许空间管理员上传
+//            ThrowUtils.throwIf(!loginUser.getId().equals(space.getUserId()), ErrorCode.NO_AUTH_ERROR, "无权上传图片到此空间");
             // 校验额度
             ThrowUtils.throwIf(space.getTotalCount() >= space.getMaxCount(), ErrorCode.OPERATION_ERROR, "云空间可上传图片数量已满");
             ThrowUtils.throwIf(space.getTotalSize() >= space.getMaxSize(), ErrorCode.OPERATION_ERROR, "云空间容量已满");
@@ -116,9 +117,10 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             // 校验图片是否存在数据库，不存在则操作失败
             Picture oldPicture = this.getById(pictureId);
             ThrowUtils.throwIf(oldPicture == null, ErrorCode.NOT_FOUND_ERROR, "图片不存在，无法更新");
-            // 仅本人或管理员可更新（编辑）图片
-            ThrowUtils.throwIf(!(userService.isAdmin(loginUser) || oldPicture.getUserId().equals(loginUser.getId()))
-                    , ErrorCode.NO_AUTH_ERROR, "无权编辑图片");
+            // 已经改为使用统一的权限校验
+//            // 仅本人或管理员可更新（编辑）图片
+//            ThrowUtils.throwIf(!(userService.isAdmin(loginUser) || oldPicture.getUserId().equals(loginUser.getId()))
+//                    , ErrorCode.NO_AUTH_ERROR, "无权编辑图片");
             // 开启事务，删除旧图片占有的空间额度
             Long finalSpaceId = spaceId;
             transactionTemplate.execute(status -> {
@@ -566,8 +568,8 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 校验要删除的数据是否存在
         Picture picture = this.getById(pictureId);
         ThrowUtils.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR, "要删除的图片不存在");
-        // 校验权限
-        this.checkPictureAuth(picture, loginUser);
+        // 校验权限，已经改为 Sa-Token 注解鉴权
+        // this.checkPictureAuth(picture, loginUser);
         // 开启事务
         Long spaceId = picture.getSpaceId();
         transactionTemplate.execute(status -> {
@@ -618,8 +620,8 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         picture.setEditTime(new Date());
         // 数据校验  
         this.validPicture(picture);
-        // 校验权限
-        this.checkPictureAuth(picture, loginUser);
+        // 校验权限，已经改为 Sa-Token 注解鉴权
+        // this.checkPictureAuth(picture, loginUser);
         // 补充审核参数
         this.fillReviewParams(picture, loginUser);
         // 操作数据库  
@@ -669,11 +671,12 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 2. 校验空间权限
         // 未登录不能请求他人空间数据
         ThrowUtils.throwIf(loginUser == null && spaceId != null, ErrorCode.NO_AUTH_ERROR, "无权限");
-        // 当前登录用户不是请求空间数据的空间管理员，同样驳回
-        if (spaceId != null) {
-            Space space = spaceService.getById(spaceId);
-            ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限");
-        }
+        // 校验权限，已经改为 Sa-Token 注解鉴权
+//        // 当前登录用户不是请求空间数据的空间管理员，同样驳回
+//        if (spaceId != null) {
+//            Space space = spaceService.getById(spaceId);
+//            ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限");
+//        }
         // 3. 查询该空间下的所有图片（必须有主色调，没有主色调的图片直接过滤）
         // 判断是否是查询公共空间
         if (spaceId != null) {
@@ -784,11 +787,12 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 2. 校验空间权限
         // 未登录不能请求他人空间数据
         ThrowUtils.throwIf(loginUser == null && spaceId != null, ErrorCode.NO_AUTH_ERROR, "无权限");
-        // 当前登录用户不是请求空间数据的空间管理员，同样驳回
-        if (spaceId != null) {
-            Space space = spaceService.getById(spaceId);
-            ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限");
-        }
+        // 校验权限，已经改为 Sa-Token 注解鉴权
+//        // 当前登录用户不是请求空间数据的空间管理员，同样驳回
+//        if (spaceId != null) {
+//            Space space = spaceService.getById(spaceId);
+//            ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限");
+//        }
         // 3. 查询该空间下的所有图片（必须有主色调，没有主色调的图片直接过滤）
         // 判断是否是查询公共空间
         if (spaceId != null) {
@@ -974,11 +978,11 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
                 , ErrorCode.NOT_FOUND_ERROR, "该图片分辨率不支持 AI 扩图，支持范围：[512像素，4096像素]");
         // 校验格式
         String picFormat = picture.getPicFormat();
-        ThrowUtils.throwIf(!(picFormat.equals("JPG") || picFormat.equals("JPEG") 
+        ThrowUtils.throwIf(!(picFormat.equals("JPG") || picFormat.equals("JPEG")
                         || picFormat.equals("PNG") || picFormat.equals("WEBP") || picFormat.equals("webp"))
                 , ErrorCode.NOT_FOUND_ERROR, "该图片格式不支持 AI 扩图，支持格式：[JPG、JPEG、PNG、HEIF、WEBP]");
-        // 2. 校验权限
-        checkPictureAuth(picture, loginUser);
+        // 2. 校验权限，已经改为 Sa-Token 注解鉴权
+        // checkPictureAuth(picture, loginUser);
         // 3. 创建扩图任务
         CreateOutPaintingTaskRequest createOutPaintingTaskRequest = new CreateOutPaintingTaskRequest();
         CreateOutPaintingTaskRequest.Input input = new CreateOutPaintingTaskRequest.Input();

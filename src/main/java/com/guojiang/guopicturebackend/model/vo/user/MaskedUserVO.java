@@ -15,7 +15,7 @@ import java.util.Date;
 public class MaskedUserVO implements Serializable {
 
     @TableField(exist = false)
-    private static final long serialVersionUID = 3090030942129806470L;
+    private static final long serialVersionUID = 7734386410282930679L;
 
     /**
      * id

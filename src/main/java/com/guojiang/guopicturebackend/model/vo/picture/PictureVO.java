@@ -8,6 +8,7 @@ import lombok.Data;
 import org.springframework.beans.BeanUtils;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -16,9 +17,9 @@ import java.util.List;
  */
 @Data
 public class PictureVO implements Serializable {
-
+    
     @TableField(exist = false)
-    private static final long serialVersionUID = 2902063385383316488L;
+    private static final long serialVersionUID = -4512685461981304974L;
 
     /**
      * id
@@ -39,7 +40,7 @@ public class PictureVO implements Serializable {
      * 图片 url
      */
     private String url;
-    
+
     /**
      * 缩略图 url
      */
@@ -125,6 +126,10 @@ public class PictureVO implements Serializable {
      */
     private MaskedUserVO user;
 
+    /**
+     * 权限列表
+     */
+    private List<String> permissionList = new ArrayList<>();
 
     /**
      * 图片视图 PictureVO 转图片实体类 Picture

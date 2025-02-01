@@ -29,7 +29,34 @@ spring:
   # 开放更大的文件上传体积  
   servlet:
     multipart:
-      max-file-size: 10MB
+      max-file-size: 20MB
+  # 空间图片分表
+  shardingsphere:
+    datasource:
+      names: guo_picture
+      guo_picture:
+        type: com.zaxxer.hikari.HikariDataSource
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        url: jdbc:mysql://localhost:3306/guo_picture
+        username: root
+        password: 123456
+    rules:
+      sharding:
+        tables:
+          picture:
+            actual-data-nodes: guo_picture.picture  # 动态分表
+            table-strategy:
+              standard:
+                sharding-column: spaceId
+                sharding-algorithm-name: picture_sharding_algorithm  # 使用自定义分片算法
+        sharding-algorithms:
+          picture_sharding_algorithm:
+            type: CLASS_BASED
+            props:
+              strategy: standard
+              algorithmClassName: com.guojiang.guopicturebackend.manager.sharding.PictureShardingAlgorithm
+    props:
+      sql-show: true
 mybatis-plus:
   configuration:
     # MyBatis 配置
@@ -37,6 +64,7 @@ mybatis-plus:
     # 仅在开发环境打印日志
     # log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
+    enable-sql-runner: true
     db-config:
       logic-delete-field: isDelete # 全局逻辑删除的实体字段名
       logic-delete-value: 1 # 逻辑已删除值（默认为 1）

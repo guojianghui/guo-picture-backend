@@ -11,12 +11,14 @@ import com.guojiang.guopicturebackend.common.ResultUtils;
 import com.guojiang.guopicturebackend.constant.UserConstant;
 import com.guojiang.guopicturebackend.exception.ErrorCode;
 import com.guojiang.guopicturebackend.exception.ThrowUtils;
+import com.guojiang.guopicturebackend.manager.auth.SpaceUserAuthManager;
 import com.guojiang.guopicturebackend.model.dto.picture.PictureQueryRequest;
 import com.guojiang.guopicturebackend.model.dto.space.*;
 import com.guojiang.guopicturebackend.model.entity.Picture;
 import com.guojiang.guopicturebackend.model.entity.Space;
 import com.guojiang.guopicturebackend.model.entity.User;
 import com.guojiang.guopicturebackend.model.enums.SpaceLevelEnum;
+import com.guojiang.guopicturebackend.model.enums.SpaceTypeEnum;
 import com.guojiang.guopicturebackend.model.vo.space.SpaceVO;
 import com.guojiang.guopicturebackend.service.PictureService;
 import com.guojiang.guopicturebackend.service.SpaceService;
@@ -50,7 +52,10 @@ public class SpaceController {
 
     @Resource
     private TransactionTemplate transactionTemplate;
-    
+
+    @Resource
+    private SpaceUserAuthManager spaceUserAuthManager;
+
     /**
      * 创建空间（用户本人）
      *
@@ -145,6 +150,7 @@ public class SpaceController {
     @GetMapping("/get")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Space> getSpaceById(Long id) {
+        ThrowUtils.throwIf(id == null, ErrorCode.PARAMS_ERROR, "请求参数为空");
         ThrowUtils.throwIf(id <= 0, ErrorCode.PARAMS_ERROR, "参数非法");
         // 查询数据库  
         Space space = spaceService.getById(id);
@@ -167,10 +173,15 @@ public class SpaceController {
         Long loginUserId = loginUser.getId();
         BaseResponse<Space> spaceBaseResponse = this.getSpaceById(id);
         Space space = spaceBaseResponse.getData();
-        // 仅管理员或空间创建者可以查看空间信息
-        ThrowUtils.throwIf(!(userService.isAdmin(loginUser) || space.getUserId().equals(loginUserId))
-                , ErrorCode.NO_AUTH_ERROR, "无权查看空间信息");
-        return ResultUtils.success(spaceService.getSpaceVO(space, request));
+        // 如果是私有空间，仅管理员或空间创建者可以查看空间信息
+        if (SpaceTypeEnum.PRIVATE.getValue() == space.getSpaceType()) {
+            ThrowUtils.throwIf(!(userService.isAdmin(loginUser) || space.getUserId().equals(loginUserId))
+                    , ErrorCode.NO_AUTH_ERROR, "无权查看空间信息");
+        }
+        List<String> permissionList = spaceUserAuthManager.getPermissionList(space, loginUser);
+        SpaceVO spaceVO = spaceService.getSpaceVO(space, request);
+        spaceVO.setPermissionList(permissionList);
+        return ResultUtils.success(spaceVO);
     }
 
     /**
