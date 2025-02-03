@@ -10,8 +10,8 @@ public enum PictureEditActionEnum {
 
     ZOOM_IN("放大", "ZOOM_IN"),
     ZOOM_OUT("缩小", "ZOOM_OUT"),
-    ROTATE_LEFT("左旋", "ROTATE_LEFT"),
-    ROTATE_RIGHT("右旋", "ROTATE_RIGHT");
+    ROTATE_LEFT("逆时针旋转", "ROTATE_LEFT"),
+    ROTATE_RIGHT("顺时针旋转", "ROTATE_RIGHT");
 
     private final String text;
     private final String value;

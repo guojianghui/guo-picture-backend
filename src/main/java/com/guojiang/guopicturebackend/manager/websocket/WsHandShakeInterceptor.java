@@ -68,7 +68,7 @@ public class WsHandShakeInterceptor implements HandshakeInterceptor {
             }
             // 获取当前用户
             User loginUser = userService.getLoginUser(httpServletRequest);
-            if (ObjUtil.isNull(loginUser) || ObjUtil.isEmpty(loginUser)) {
+            if (ObjUtil.isEmpty(loginUser)) {
                 log.info("用户未登录，拒绝握手");
                 return false;
             }
@@ -102,6 +102,7 @@ public class WsHandShakeInterceptor implements HandshakeInterceptor {
             attributes.put("user", loginUser);
             attributes.put("userId", loginUser.getId());
             attributes.put("pictureId", Long.valueOf(pictureId)); // 记得转化为 Long 类型
+            return true;
         }
         return false;
     }
